@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: MIT OR Apache-2.0
+strict := -D warnings -D missing_docs
+host := $(strict) -D linker-messages
+wasm := wasm32-unknown-unknown
+arm := aarch64-unknown-none-softfloat
+.PHONY: test test_licensing test_unit test_targets test_conformance
+
+test: test_licensing test_unit test_targets test_conformance
+
+test_licensing:
+	python3 -B tests/audit.py -v
+
+test_unit:
+	RUSTFLAGS="$(host)" cargo clippy --locked --all-targets
+	RUSTFLAGS="$(host)" cargo test --locked
+	RUSTDOCFLAGS="-D warnings" cargo doc --locked --no-deps
+
+test_targets:
+	RUSTFLAGS="$(strict)" cargo clippy --locked --release --target $(arm) --target $(wasm)
+	RUSTFLAGS="$(strict)" cargo build --locked --release --target $(arm) --target $(wasm)
+
+test_conformance: test_targets
+	rustc --edition=2024 $(host) -O --crate-type rlib --crate-name legion -C panic=abort crates/core/src/lib.rs -o target/liblegion.rlib
+	rustc --edition=2024 $(strict) --target $(wasm) -O --crate-type rlib --crate-name legion -C panic=abort crates/core/src/lib.rs -o target/liblegion_wasm.rlib
+	rustc --edition=2024 $(host) -O tests/probe.rs --extern legion=target/liblegion.rlib -C panic=abort -o target/probe
+	target/probe > target/native.txt
+	rustc --edition=2024 $(strict) --target $(wasm) --crate-type cdylib -O -C panic=abort -C strip=symbols tests/probe.rs --extern legion=target/liblegion_wasm.rlib -o target/probe.wasm
+	bun tests/compare.ts

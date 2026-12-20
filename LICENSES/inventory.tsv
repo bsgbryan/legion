@@ -1,0 +1,21 @@
+path	group	kind	sha256
+.gitignore	foundation	metadata	-
+AGENTS.md	foundation	document	-
+CONTRIBUTING.md	foundation	document	-
+Cargo.lock	foundation	metadata	-
+Cargo.toml	foundation	metadata	-
+LICENSE-APACHE	foundation	notice	a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2
+LICENSE-MIT	foundation	notice	0048aeb112c9266740e87c9a7d889ff677084f0655c4fd09d2b56d2232dbbf42
+LICENSES/inventory.tsv	foundation	metadata	-
+LICENSING.md	foundation	document	-
+Makefile	foundation	MIT OR Apache-2.0	-
+PROVENANCE.md	foundation	document	-
+README.md	foundation	document	-
+THIRD_PARTY.md	foundation	notice	94bd4f573499ffc7b59f7bcd11538fecfe4e9f00a18d051c5ff70d297b438711
+crates/core/Cargo.toml	core	metadata	-
+crates/core/src/lib.rs	core	MIT OR Apache-2.0	281efd3adf6db814d2a2a93dd2738803ab06d7015bb2c77d59607b15b73533c9
+crates/core/src/runner.rs	core	MIT OR Apache-2.0	8f244e27ba675b12c531067ca90e9317d2cc178acf878c507b99b224f71f51de
+crates/core/src/tests.rs	core	MIT OR Apache-2.0	fe96d02fbb794892516e84ee209b37ef993aa3463baa011a15ec04cba6cab04d
+tests/audit.py	validation	MIT OR Apache-2.0	-
+tests/compare.ts	validation	MIT OR Apache-2.0	-
+tests/probe.rs	validation	MIT OR Apache-2.0	-

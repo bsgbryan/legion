@@ -1,0 +1,7 @@
+# Legion licensing
+
+Bryan Maynard explicitly approved MIT OR Apache-2.0 for the independent Legion core, compiler, manifest, catalog, runtime, ABI, TypeScript SDK, tests and tools, to the extent he holds the necessary rights. Either license may be chosen. Preserve existing grants, attribution, exceptions, upstream texts and modification notices. See PROVENANCE.md and LICENSES/inventory.tsv. MayB Games is not the owner or licensor. No special commercial rights are claimed. Independently review additions outside the approved scope and all third-party material before use. Git identity and AI assistance do not establish ownership. Never publish private agreements. Check the inventory and run make test_licensing before commit and again on release checkout; tests are not legal clearance.
+
+## Inventory review
+
+Classify each path before adding it. Record its history, human direction, AI assistance, permissions and changes in PROVENANCE.md. Maintain the tab-separated path, group, kind and digest list manually. Digests pin full license and credit texts, and the source attribution lines on adapted files. Inspect the entire diff, moved and removed paths, build metadata, dependencies and generated outputs. A passing audit cannot prove consent. Keep third-party exceptions separate, request explicit review for new boundaries, and recheck bundled artifacts at release.
