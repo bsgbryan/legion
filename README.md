@@ -1,14 +1,24 @@
 # Legion
 
-A small, single-owner Rust ECS extracted from [HOS](https://github.com/bsgbryan/hos). The `bsgbryan-legion` package exports the `legion` crate. It is unrelated to the existing crates.io package named `legion`.
+> “Hide a red crystal behind the waterfall. When I touch it, give me ten more points of maximum health. Then make it vanish.”
+
+**That’s how we want you to make a game with Legion.** One question before we head behind the waterfall: should the crystal heal you, too? At 3/10 health, there’s a big difference between walking out with 3/20 and 13/20.
+
+The plan is for an AI agent to find the right **Composition**: a named, reusable set of game behaviors. Your crystal and a dragon’s legendary breakfast could share the same health upgrade. If a rule is missing, the agent can propose new Rust code and tests for review. You can inspect and edit what it understood, then rebuild without asking the model again.
+
+The goal: **one set of game rules, two ways to play.** Native Rust on [HOS](https://github.com/bsgbryan/hos), WebAssembly in [Frea](https://github.com/bsgbryan/frea). The sparkle can look different. The health bar has to agree. No AI needed at play time.
+
+[Follow the crystal from idea to tests →](https://github.com/bsgbryan/legion/wiki/Compositions)
 
 ## 0.1.0 · Portable core
+
+**What works today:** a small, single-owner Rust entity-component system (ECS) extracted from HOS. The `bsgbryan-legion` package exports the `legion` crate. It is unrelated to the existing crates.io package named `legion`.
 
 Configure a `World` with borrowed `Store`s, register typed queries and systems, then transfer ownership to `Runner`. Call `step_tick` until `Ready`; `Pending` yields to the host without scheduling a wakeup. Between ticks use `apply` for structural commands and `completed` for read access. A busy apply is rejected, not queued. Systems update values immediately. Structural changes execute FIFO after all systems. An error does not undo earlier work: execution continues and reports the first error. See [the executable fixture](tests/probe.rs) and [core docs](crates/core/src/lib.rs).
 
 Limits per world: 128 live entities, eight component types, eight systems, 16 deferred commands. Each turn visits at most eight candidate rows of one system or eight deferred operations. User callbacks must themselves be bounded. No heap, OS scheduler, hardware calls or built-in clock. Do not serialize boot-local handles. The host is responsible for deterministic input order; arbitrary Rust callbacks are not automatically deterministic.
 
-HOS consumes native Rust. The browser Wasm artifact here is a **test fixture**, not a production game SDK. Frea integration and ahead-of-time specialization are future phases; catalog and manifest design awaits consultation. See the [architecture wiki](https://github.com/bsgbryan/legion/wiki).
+HOS consumes native Rust. The browser Wasm artifact here is a **test fixture**, not a production game SDK. AI authoring, the catalog, manifest, specialized compiler and Frea integration are planned, not shipped. See the [architecture wiki](https://github.com/bsgbryan/legion/wiki).
 
 ## Validation
 
