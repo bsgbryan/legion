@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Offline village specialization. No plugin loading or execution of project text.
 #![forbid(unsafe_code)]
-use legion_authoring::{Files, Result, composition::{decode, game::Game}, project::with_village};
+use legion_authoring::{
+  Files, Result,
+  composition::{decode, game::Game},
+  project::with_village,
+};
 
 /// Rebuild from the trusted local snapshot and check both targets before lowering.
 pub fn accepted(files: &Files, manifest: &[u8]) -> Result<Game> {
@@ -96,13 +100,18 @@ fn exact_registry() {
         2 => pin.implementation.0 = game.id,
         _ => pin.dependencies.push(game.id),
       }
-      assert_eq!(Implementation::resolve(&pin).unwrap_err().message,
-        if field == 0 { "unregistered implementation" } else { "stale approval" });
+      assert_eq!(
+        Implementation::resolve(&pin).unwrap_err().message,
+        if field == 0 { "unregistered implementation" } else { "stale approval" }
+      );
     }
   }
 }
 
-use legion_authoring::composition::{game::{Occurrence, Scalar}, manifest};
+use legion_authoring::composition::{
+  game::{Occurrence, Scalar},
+  manifest,
+};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// A closed, numeric binding. Project labels never become Rust identifiers.
@@ -164,12 +173,17 @@ fn bind(o: &Occurrence, implementation: Implementation) -> Result<Slot> {
 
 impl Plan {
   /// Empty scaffolding for subtraction measurements only; not an accepted empty LG26 game.
-  pub fn baseline() -> Self { Self { game: None, uses: vec![], amount: 0 } }
+  pub fn baseline() -> Self {
+    Self { game: None, uses: vec![], amount: 0 }
+  }
 
   /// Build from accepted source and its exact checked requirements.
   pub fn checked(files: &Files, bytes: &[u8]) -> Result<Self> {
     let game = accepted(files, bytes)?;
-    let implementations = game.lock.packages().map(|p| Ok((p.id, Implementation::resolve(p)?)))
+    let implementations = game
+      .lock
+      .packages()
+      .map(|p| Ok((p.id, Implementation::resolve(p)?)))
       .collect::<Result<BTreeMap<_, _>>>()?;
     let mut uses = vec![];
     let mut slots = BTreeSet::new();
@@ -178,14 +192,20 @@ impl Plan {
     for o in &game.occurrences {
       let implementation = implementations[&o.package];
       let slot = bind(o, implementation)?;
-      if !slots.insert(slot) { return Err("duplicate simulation slot".into()); }
-      if slot == Slot::Gem { amount = number(o, "amount")?; }
+      if !slots.insert(slot) {
+        return Err("duplicate simulation slot".into());
+      }
+      if slot == Slot::Gem {
+        amount = number(o, "amount")?;
+      }
       for rule in implementation.rules() {
         order.push(format!("game/{}/{rule}", o.id));
       }
       uses.push(Use { instance: o.id, implementation, slot });
     }
-    if game.order != order || order.len() > 8 { return Err("unsupported schedule".into()); }
+    if game.order != order || order.len() > 8 {
+      return Err("unsupported schedule".into());
+    }
     Ok(Self { game: Some(game), uses, amount })
   }
 
@@ -196,15 +216,19 @@ impl Plan {
   }
 
   /// Selected uses, ordered by durable identity after semantic validation.
-  pub fn uses(&self) -> &[Use] { &self.uses }
+  pub fn uses(&self) -> &[Use] {
+    &self.uses
+  }
 }
 
 #[test]
 fn static_schedule() {
   let mut files = fixture();
   let plan = Plan::build(&files).unwrap();
-  assert_eq!(plan.uses.iter().map(|u| u.slot).collect::<Vec<_>>(),
-    [Slot::Gem, Slot::Gate(1), Slot::Gate(2), Slot::Boost(500), Slot::Shop]);
+  assert_eq!(
+    plan.uses.iter().map(|u| u.slot).collect::<Vec<_>>(),
+    [Slot::Gem, Slot::Gate(1), Slot::Gate(2), Slot::Boost(500), Slot::Shop]
+  );
   assert_eq!(plan.game.as_ref().unwrap().order.len(), 7);
   files.insert("scene.legion".into(), files["scene.legion"].replace("north_gate", "west"));
   assert_eq!(Plan::build(&files).unwrap(), plan);
@@ -232,7 +256,12 @@ impl Plan {
     let mut fields = vec![("tick".into(), 0)];
     for item in &self.uses {
       match item.slot {
-        Slot::Gem => fields.extend([("health".into(), 3), ("maximum".into(), 10), ("present".into(), 1), ("saved".into(), 0)]),
+        Slot::Gem => fields.extend([
+          ("health".into(), 3),
+          ("maximum".into(), 10),
+          ("present".into(), 1),
+          ("saved".into(), 0),
+        ]),
         Slot::Gate(n) => fields.extend([(format!("keys{n}"), 1), (format!("locked{n}"), 1)]),
         Slot::Boost(_) => fields.push(("until".into(), 0)),
         Slot::Shop => fields.extend([("gold".into(), 2), ("till".into(), 0), ("durability".into(), 70)]),
@@ -252,11 +281,13 @@ impl Plan {
 #[test]
 fn storage_by_selected_role() {
   let empty = Plan::baseline().layout();
-  assert_eq!((empty.state_bytes, empty.simulation_bytes, empty.rules), (4,20,0));
+  assert_eq!((empty.state_bytes, empty.simulation_bytes, empty.rules), (4, 20, 0));
   let mut files = fixture();
   let full = Plan::build(&files).unwrap().layout();
-  assert_eq!((full.state_bytes, full.simulation_bytes, full.packages), (52,72,4));
+  assert_eq!((full.state_bytes, full.simulation_bytes, full.packages), (52, 72, 4));
   files.get_mut("scene.legion").unwrap().push_str("\n[instance east]\nid=\"00000000000000000000000000000026\"\npackage=\"00000000000000000000000000000002\"\nrole.player=\"player3\"\nrole.door=\"gate3\"\n");
   let more = Plan::build(&files).unwrap().layout();
-  assert_eq!((more.state_bytes, more.simulation_bytes, more.rules, more.packages), (60,80,8,4));
+  assert_eq!((more.state_bytes, more.simulation_bytes, more.rules, more.packages), (60, 80, 8, 4));
 }
+
+mod emit;
