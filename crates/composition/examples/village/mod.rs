@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Shared Phase 24 example contracts and host facts.
-use legion_composition::{*, Failure::*, State::*};
+use crate::{*, Failure::*, State::*};
 
 type S = State<'static>;
 const HEALTH: S = Component("player", "health");
@@ -25,7 +25,8 @@ fn quantity(name: &'static str, max: i64) -> Parameter<'static> {
   Parameter { name, domain: Domain::Range(1, max), default: None }
 }
 
-pub(super) fn crystal() -> Composition<'static> {
+/// One-time maximum health pickup with saved consumption.
+pub fn crystal() -> Composition<'static> {
   let mut grant = action("raise_max", &["amount"], &[HEALTH]);
   grant.emits.push("collected");
   let mut sparkle = rule("sparkle", "collected", BestEffort, vec![], vec![action("flash", &[], &[])]);
@@ -42,7 +43,8 @@ pub(super) fn crystal() -> Composition<'static> {
   }
 }
 
-pub(super) fn door() -> Composition<'static> {
+/// Silver-key gate with atomic unlocking.
+pub fn door() -> Composition<'static> {
   Composition {
     name: "LockedDoor", intent: "Unlock with a silver key; movement requires another press",
     roles: vec!["player", "door"], requires: vec![LOCK, KEYS],
@@ -52,7 +54,8 @@ pub(super) fn door() -> Composition<'static> {
   }
 }
 
-pub(super) fn potion() -> Composition<'static> {
+/// Timed haste with refresh and expiry ordering.
+pub fn potion() -> Composition<'static> {
   let mut drink = rule("drink", "use", Conditional, vec![("clock_fits", Resource("tick"))],
     vec![action("refresh", &["ticks"], &[BOOST])]);
   drink.after.push("expire");
@@ -67,7 +70,8 @@ pub(super) fn potion() -> Composition<'static> {
   }
 }
 
-pub(super) fn blacksmith() -> Composition<'static> {
+/// Conditional shop access and atomic payment for repairs.
+pub fn blacksmith() -> Composition<'static> {
   Composition {
     name: "Repair", intent: "Transfer one coin and restore ten durability only while open",
     roles: vec!["buyer", "seller"], requires: vec![GOLD, TILL, WEAPON, Resource("shop")],
@@ -77,7 +81,8 @@ pub(super) fn blacksmith() -> Composition<'static> {
   }
 }
 
-pub(super) fn environment() -> Environment<'static> {
+/// Host facts and budgets for the single-gate village example.
+pub fn environment() -> Environment<'static> {
   Environment {
     available: vec![Component("player1", "health"), Component("player1", "gold"), Component("player1", "keys"),
       Component("player1", "boost_until"), Component("player1", "durability"), Component("smith1", "gold"),

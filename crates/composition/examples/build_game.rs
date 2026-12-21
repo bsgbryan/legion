@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Offline village build. The example IDs and immutable revision labels are fixtures.
-mod village;
 use legion_composition::{catalog::*, game::*, identity::*, locking::*, source::Document, targets::*, *};
 use std::collections::BTreeMap;
 

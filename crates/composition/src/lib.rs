@@ -11,6 +11,8 @@ pub mod locking;
 pub mod manifest;
 pub mod source;
 pub mod targets;
+#[path = "../examples/village/mod.rs"]
+pub mod village;
 mod validate;
 pub use validate::*;
 mod resolve;

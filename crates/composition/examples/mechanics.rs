@@ -4,7 +4,6 @@
 
 use legion_composition::{*, Failure::Conditional, State::*, Value::Number};
 
-mod village;
 use village::*;
 
 fn village() -> Composition<'static> {

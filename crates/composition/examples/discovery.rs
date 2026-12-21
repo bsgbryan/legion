@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Seven authoring requests over village contracts. Host support is illustrative.
-mod village;
 use legion_composition::{Value::*, catalog::*, *};
 
 fn main() {

@@ -9,6 +9,7 @@ use legion_composition::{
   locking::{Lock, Package, Update},
   source::Document,
   targets::{Approval, BuildPlan, Host},
+  village,
 };
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -142,9 +143,6 @@ impl Inspection {
   }
 }
 
-/// Trusted example provider shared with the offline village build. No plugin loading.
-#[path = "../../composition/examples/village/mod.rs"]
-mod village;
 /// Run with the built-in example provider. Extra independent gate slots permit local additions.
 pub fn with_village<T>(f: impl FnOnce(&Profile<'_>) -> T) -> T {
   use legion_composition::{Cost, State, catalog::Claims, identity::Revision};
