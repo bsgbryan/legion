@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! In-memory Composition contracts. Names borrow authoring text; collections
-//! belong to the build host. No callbacks, executable scripts or wire format.
+//! belong to the build host. No executable scripts or runtime dependencies.
 
 pub mod catalog;
+pub mod identity;
 mod validate;
 pub use validate::*;
 mod resolve;
