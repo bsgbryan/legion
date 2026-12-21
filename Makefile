@@ -13,6 +13,7 @@ test_licensing:
 test_unit:
 	RUSTFLAGS="$(host)" cargo clippy --locked --all-targets
 	RUSTFLAGS="$(host)" cargo test --locked
+	RUSTFLAGS="$(host)" cargo run --locked -p legion-composition --example mechanics
 	RUSTDOCFLAGS="-D warnings" cargo doc --locked --no-deps
 
 test_targets:

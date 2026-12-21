@@ -18,6 +18,10 @@ Use `resolve` with a set of definitions, named variants and one root `Instance`.
 
 `validate` resolves the selected instance, checks component and resource providers, declared action-group support, events, predicates, total cost and explicit ordering. `after` orders whole siblings, including nested rules. A stable tie-break applies only to independent work; conflicts need a dependency path. `Plan` reports one deterministic order, the resolved tree and summed declared costs, not executable code. Diagnostics identify the occurrence, reason and subject. Policy declarations do not prove atomic execution, safety, timing or authority.
 
+### Try the four mechanics
+
+Run `cargo run --locked -p legion-composition --example mechanics`. The [worked examples](crates/composition/examples/mechanics.rs) validate a village containing a crystal, locked door, temporary speed potion and blacksmith. Each also demonstrates a rejected change. Small hand-written reference checks illustrate the intended outcomes, not generated gameplay. For example, exhaustion must leave the crystal and maximum health unchanged. An `Atomic` declaration alone cannot supply rollback in the ECS.
+
 ## Portable core
 
 **What works today:** a small, single-owner Rust entity-component system (ECS) extracted from HOS. The `bsgbryan-legion` package exports the `legion` crate. It is unrelated to the existing crates.io package named `legion`.
