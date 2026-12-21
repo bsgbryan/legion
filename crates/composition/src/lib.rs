@@ -4,6 +4,7 @@
 //! belong to the build host. No executable scripts or runtime dependencies.
 
 pub mod catalog;
+pub mod game;
 pub mod identity;
 pub mod locking;
 pub mod source;

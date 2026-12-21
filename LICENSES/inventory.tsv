@@ -17,6 +17,7 @@ crates/composition/examples/discovery.rs	composition	MIT OR Apache-2.0	-
 crates/composition/examples/mechanics.rs	composition	MIT OR Apache-2.0	-
 crates/composition/examples/village/mod.rs	composition	MIT OR Apache-2.0	-
 crates/composition/src/catalog.rs	composition	MIT OR Apache-2.0	-
+crates/composition/src/game.rs	composition	MIT OR Apache-2.0	-
 crates/composition/src/identity.rs	composition	MIT OR Apache-2.0	-
 crates/composition/src/lib.rs	composition	MIT OR Apache-2.0	-
 crates/composition/src/locking.rs	composition	MIT OR Apache-2.0	-
