@@ -3,6 +3,9 @@
 //! In-memory Composition contracts. Names borrow authoring text; collections
 //! belong to the build host. No callbacks, executable scripts or wire format.
 
+mod resolve;
+pub use resolve::*;
+
 /// A fixed-width authoring value, independent of host pointer size.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Value<'a> {
@@ -178,6 +181,8 @@ pub struct Composition<'a> {
   pub requires: Vec<State<'a>>,
   /// State supplied by this occurrence.
   pub provides: Vec<State<'a>>,
+  /// Explicitly bound children, not inherited state.
+  pub parts: Vec<Part<'a>>,
   /// Explicit local rules.
   pub rules: Vec<Rule<'a>>,
   /// Resource limits.

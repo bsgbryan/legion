@@ -14,6 +14,8 @@ The goal: **one set of game rules, two ways to play.** Native Rust on [HOS](http
 
 The [Composition crate](crates/composition/src/lib.rs) describes intent, typed parameters, roles, state, rules, effects, limits, failure semantics and evidence in Rust. This is development tooling, not a runtime interpreter or an on-disk format. Its owned collections use the host allocator; the portable ECS does not depend on it.
 
+Use `resolve` with a set of definitions, named variants and one root `Instance`. A variant configures a definition; each use may override parameters locally. Bind child roles to parent roles and forward parameters explicitly. The result is a tree of independent occurrences with resolved values and participant names. Only reachable definitions expand. The resolver rejects cycles, more than 32 levels or more than 256 occurrences before returning a result.
+
 ## Portable core
 
 **What works today:** a small, single-owner Rust entity-component system (ECS) extracted from HOS. The `bsgbryan-legion` package exports the `legion` crate. It is unrelated to the existing crates.io package named `legion`.
