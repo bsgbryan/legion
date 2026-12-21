@@ -23,6 +23,7 @@ crates/cli/Cargo.toml	authoring	metadata	-
 crates/cli/src/json.rs	authoring	MIT OR Apache-2.0	-
 crates/cli/src/local.rs	authoring	MIT OR Apache-2.0	-
 crates/cli/src/main.rs	authoring	MIT OR Apache-2.0	-
+crates/cli/src/mcp.rs	authoring	MIT OR Apache-2.0	-
 crates/cli/src/transaction.rs	authoring	MIT OR Apache-2.0	-
 crates/composition/Cargo.toml	composition	metadata	-
 crates/composition/examples/build_game.rs	composition	MIT OR Apache-2.0	-

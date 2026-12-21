@@ -2,6 +2,8 @@
 //! Local Unix adapter. Only a trusted terminal, never transport input, can approve.
 mod json;
 mod local;
+mod mcp;
+use local::TOOLS;
 mod transaction;
 use legion_authoring::{
   Diagnostic, Files, Result, decisions::Intent, policy::Policy, project::with_village, proposal::Edit,
@@ -66,6 +68,16 @@ fn run(args: &[String], structured: bool) -> Result<()> {
     return Err("usage: legion [--json] OP ROOT [key=value ...]".into());
   };
   let root = Path::new(dir);
+  if cmd == "mcp" {
+    if structured || !params.is_empty() {
+      return Err("usage: legion mcp ROOT".into());
+    }
+    let mut session = local::Session::default();
+    return mcp::serve(|op, args| {
+      session.dispatch(root, op, &args).map(|rows| local::render(&rows)).map_err(|d| local::failure(&d))
+    })
+    .map_err(|_| Diagnostic::new("transport.io", "stdio failure", "mcp"));
+  }
   let mut fields = legion_authoring::Row::new();
   for arg in params {
     let (key, value) = arg.split_once('=').ok_or("expected key=value")?;
