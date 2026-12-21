@@ -211,3 +211,52 @@ fn static_schedule() {
   files.insert("scene.legion".into(), files["scene.legion"].replace("gate1", "gate3"));
   assert_eq!(Plan::build(&files).unwrap_err().message, "unsupported gate binding");
 }
+
+/// Exact u32 layout for the generated repr(C) simulation, excluding call stack and host I/O.
+#[derive(Debug, Eq, PartialEq)]
+pub struct Layout {
+  /// Ordered state fields with initial values; tick is always present.
+  pub fields: Vec<(String, u32)>,
+  /// Bytes of game state including the tick counter.
+  pub state_bytes: usize,
+  /// State, input, cursor, event count, packed events and selected content.
+  pub simulation_bytes: usize,
+  /// Maximum number of rules per tick, also bounding event reservations.
+  pub rules: usize,
+  /// Distinct selected implementations.
+  pub packages: usize,
+}
+impl Plan {
+  /// Compute storage from selected roles only. All fields have four-byte alignment.
+  pub fn layout(&self) -> Layout {
+    let mut fields = vec![("tick".into(), 0)];
+    for item in &self.uses {
+      match item.slot {
+        Slot::Gem => fields.extend([("health".into(), 3), ("maximum".into(), 10), ("present".into(), 1), ("saved".into(), 0)]),
+        Slot::Gate(n) => fields.extend([(format!("keys{n}"), 1), (format!("locked{n}"), 1)]),
+        Slot::Boost(_) => fields.push(("until".into(), 0)),
+        Slot::Shop => fields.extend([("gold".into(), 2), ("till".into(), 0), ("durability".into(), 70)]),
+      }
+    }
+    let state_bytes = fields.len() * 4;
+    Layout {
+      fields,
+      state_bytes,
+      simulation_bytes: state_bytes + 16 + 4 * usize::from(self.amount != 0),
+      rules: self.game.as_ref().map_or(0, |g| g.order.len()),
+      packages: self.game.as_ref().map_or(0, |g| g.lock.packages().count()),
+    }
+  }
+}
+
+#[test]
+fn storage_by_selected_role() {
+  let empty = Plan::baseline().layout();
+  assert_eq!((empty.state_bytes, empty.simulation_bytes, empty.rules), (4,20,0));
+  let mut files = fixture();
+  let full = Plan::build(&files).unwrap().layout();
+  assert_eq!((full.state_bytes, full.simulation_bytes, full.packages), (52,72,4));
+  files.get_mut("scene.legion").unwrap().push_str("\n[instance east]\nid=\"00000000000000000000000000000026\"\npackage=\"00000000000000000000000000000002\"\nrole.player=\"player3\"\nrole.door=\"gate3\"\n");
+  let more = Plan::build(&files).unwrap().layout();
+  assert_eq!((more.state_bytes, more.simulation_bytes, more.rules, more.packages), (60,80,8,4));
+}
