@@ -53,6 +53,7 @@ impl<'a> Entry<'a> {
 /// Immutable view. The trusted host, never the search query, supplies scope grants.
 #[derive(Debug)]
 pub struct Catalog<'a> {
+  terms: BTreeMap<String, Vec<Key<'a>>>,
   entries: BTreeMap<Key<'a>, &'a Entry<'a>>,
 }
 
@@ -70,7 +71,14 @@ impl<'a> Catalog<'a> {
       entry.check_claims()?;
       if visible.insert(entry.key(), entry).is_some() { return Err(error(entry.scope, "duplicate entry", name)); }
     }
-    Ok(Self { entries: visible })
+    let mut terms = BTreeMap::<String, Vec<Key>>::new();
+    for (&key, entry) in &visible {
+      for word in entry.terms() {
+        let posting = terms.entry(word.to_lowercase()).or_default();
+        if posting.last() != Some(&key) { posting.push(key); }
+      }
+    }
+    Ok(Self { entries: visible, terms })
   }
 
   /// Hidden and missing definitions are indistinguishable.
@@ -176,4 +184,102 @@ fn contradictory_claims_and_bad_defaults_cannot_enter_the_index() {
   assert_eq!(Catalog::build(&[e], &["game"]).unwrap_err(), error("heal", "contradictory effect", "restore"));
   def.parameters.push(Parameter { name: "amount", domain: Domain::Range(1, 5), default: Some(Value::Number(6)) });
   assert_eq!(Catalog::build(&[Entry::new("game", &def)], &["game"]).unwrap_err(), error("heal", "invalid default", "amount"));
+}
+
+impl<'a> Entry<'a> {
+  fn terms(&self) -> impl Iterator<Item = &'a str> + '_ {
+    std::iter::once(self.definition.name).chain(self.aliases.iter().copied())
+      .chain(self.claims.capabilities.iter().copied()).chain(self.claims.effects.iter().copied())
+  }
+}
+
+/// All filters are conjunctive. Queries narrow, never expand, scope grants.
+#[derive(Default)]
+pub struct Query<'a> {
+  /// Case-insensitive full name, alias, capability or effect.
+  pub term: Option<&'a str>,
+  /// Exact permitted scope.
+  pub scope: Option<&'a str>,
+  /// Optional category restriction.
+  pub kind: Option<Kind>,
+  /// Required capabilities, case-sensitive.
+  pub capabilities: Vec<&'a str>,
+  /// Required observable guarantees.
+  pub effects: Vec<&'a str>,
+  /// Required parameter domains must accept these values.
+  pub values: Vec<(&'a str, Value<'a>)>,
+}
+
+/// Why a search term matched. No match implies executable compatibility.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Match {
+  /// Exact definition name.
+  Name,
+  /// Explicit synonym.
+  Alias,
+  /// Declared capability.
+  Capability,
+  /// Observable guarantee.
+  Effect,
+  /// Structured filters only.
+  Filters,
+}
+
+impl<'a> Catalog<'a> {
+  /// Search the smallest applicable posting, then verify every requested filter.
+  /// Compositions precede primitives; ties within a category use scope and name.
+  pub fn search(&self, q: &Query<'_>) -> Result<Vec<(&'a Entry<'a>, Match)>, Diagnostic> {
+    unique("query", q.values.iter().map(|v| v.0))?;
+    let mut keys: Option<&Vec<Key>> = None;
+    for word in q.term.into_iter().chain(q.capabilities.iter().chain(&q.effects).copied()) {
+      let Some(list) = self.terms.get(&word.to_lowercase()) else { return Ok(vec![]); };
+      if keys.is_none_or(|k| list.len() < k.len()) { keys = Some(list); }
+    }
+    let term = q.term.map(str::to_lowercase);
+    let mut results = vec![];
+    let mut consider = |entry: &'a Entry<'a>| {
+      let c = &entry.claims;
+      if q.scope.is_some_and(|s| s != entry.scope) || q.kind.is_some_and(|k| k != entry.kind)
+        || !q.capabilities.iter().all(|x| c.capabilities.contains(x))
+        || !q.effects.iter().all(|x| c.effects.contains(x))
+        || !q.values.iter().all(|&(name, value)| entry.definition.parameters.iter().any(|p| p.name == name && p.domain.accepts(value))) { return; }
+      let reason = if let Some(t) = &term {
+        let matches = |name: &&str| name.to_lowercase() == *t;
+        if matches(&entry.definition.name) { Match::Name }
+        else if entry.aliases.iter().any(matches) { Match::Alias }
+        else if c.capabilities.iter().any(matches) { Match::Capability }
+        else if c.effects.iter().any(matches) { Match::Effect }
+        else { return; }
+      } else { Match::Filters };
+      results.push((entry, reason));
+    };
+    if let Some(list) = keys { for key in list { consider(self.entries[key]); } }
+    else { for entry in self.entries.values() { consider(entry); } }
+    results.sort_by_key(|(entry, _)| (entry.kind, entry.key()));
+    Ok(results)
+  }
+}
+
+#[test]
+fn search_intersects_terms_and_prefers_compositions() {
+  let d = Composition { name: "Haste", intent: "speed up", parameters: vec![Parameter { name: "factor", domain: Domain::Range(2,4), default: None }], ..Default::default() };
+  let mut entry = Entry::new("game", &d);
+  entry.aliases.push("Sprint");
+  entry.claims.capabilities.push("modify");
+  entry.claims.effects.push("faster");
+  let mut primitive = entry.clone();
+  primitive.scope = "base";
+  primitive.kind = Kind::System;
+  let entries = [primitive, entry];
+  let view = Catalog::build(&entries, &["game", "base"]).unwrap();
+  for (term, reason) in [("haste", Match::Name), ("SPRINT", Match::Alias), ("modify", Match::Capability), ("faster", Match::Effect)] {
+    let mut q = Query { term: Some(term), effects: vec!["faster"], capabilities: vec!["modify"], values: vec![("factor", Value::Number(2))], ..Default::default() };
+    let hits = view.search(&q).unwrap();
+    assert_eq!(hits.len(), 2);
+    assert_eq!((hits[0].0.scope, hits[0].1), ("game", reason));
+    q.scope = Some("base");
+    assert_eq!(view.search(&q).unwrap().len(), 1);
+    q.values[0].1 = Value::Number(5);
+    assert!(view.search(&q).unwrap().is_empty());
+  }
 }
