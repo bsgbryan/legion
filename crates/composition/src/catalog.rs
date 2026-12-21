@@ -89,6 +89,20 @@ impl<'a> Catalog<'a> {
     Ok(Self { entries: visible, terms })
   }
 
+  /// Index payload including string and posting capacities, excluding borrowed
+  /// definitions, map node slack, allocator overhead and transient construction.
+  pub fn index_payload_bytes(&self) -> usize {
+    let entries = self.entries.len() * size_of::<(Key, &Entry)>();
+    let terms = self
+      .terms
+      .iter()
+      .map(|(term, posting)| {
+        size_of::<(String, Vec<Key>)>() + term.capacity() + posting.capacity() * size_of::<Key>()
+      })
+      .sum::<usize>();
+    size_of::<Self>() + entries + terms
+  }
+
   /// Hidden and missing definitions are indistinguishable.
   pub fn inspect(&self, key: Key<'_>) -> Option<&'a Entry<'a>> {
     self.entries.get(&key).copied()
@@ -242,7 +256,7 @@ pub struct Query<'a> {
   pub values: Vec<(&'a str, Value<'a>)>,
 }
 
-/// Why a search term matched. No match implies executable compatibility.
+/// Why a search term matched. Matching never proves executable compatibility.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Match {
   /// Exact definition name.
@@ -517,7 +531,13 @@ impl<'a> Catalog<'a> {
     let mut covered = std::collections::BTreeSet::new();
     for key in roots {
       let e = self.entries[key];
-      covered.extend(e.claims.effects.iter().copied());
+      // A set union would hide double application. Only an explicit authored
+      // contract can say whether repeated effects are idempotent or intentional.
+      for &effect in &e.claims.effects {
+        if !covered.insert(effect) {
+          return Err(error(e.definition.name, "overlapping effect", effect));
+        }
+      }
       let d = e.definition;
       let mut part = Part { name: d.name, target: d.name, ..Default::default() };
       for &role in &d.roles {

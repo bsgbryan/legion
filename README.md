@@ -10,6 +10,18 @@ The goal: **one set of game rules, two ways to play.** Native Rust on [HOS](http
 
 [Follow the crystal from idea to tests →](https://github.com/bsgbryan/legion/wiki/Compositions)
 
+## 0.3.0 · Discovery and reuse
+
+**Can a mushroom borrow a potion’s magic?** The village potion gives a fixed 25% speed bonus. Calling it a mushroom won’t double your speed. The [discovery example](crates/composition/examples/discovery.rs) rejects that shortcut, finds an explicitly configurable alternative and shows six more requests, including a blacksmith who doesn’t yet know how to lift curses.
+
+```sh
+cargo run --locked -p legion-composition --example discovery
+```
+
+The hosted [Catalog](crates/composition/src/catalog.rs) indexes borrowed definitions and primitive contracts in scopes the caller authorizes. `search` finds candidates by name, alias, capability, effect and parameter domains. `assess` checks a selection including its dependencies. `propose` returns ranked, reviewable alternatives, coverage gaps and rejection reasons. Check `incomplete` before drawing conclusions. By default, only single roots are considered; explicitly allow wider searches for independent effects.
+
+The caller supplies structured requirements, supported actions, current review decisions and remaining budgets. Neither a match nor an evidence string proves executable correctness or grants access. No agent, network, code generation, automatic edits or persistent catalog is involved. See [Discovery and reuse](https://github.com/bsgbryan/legion/wiki/Discovery-and-reuse).
+
 ## 0.2.0 · Composition contracts
 
 The [Composition crate](crates/composition/src/lib.rs) describes intent, typed parameters, roles, state, rules, effects, limits, failure semantics and evidence in Rust. This is development tooling, not a runtime interpreter or an on-disk format. Its owned collections use the host allocator; the portable ECS does not depend on it.
@@ -18,7 +30,7 @@ Use `resolve` with a set of definitions, named variants and one root `Instance`.
 
 `validate` resolves the selected instance, checks component and resource providers, declared action-group support, events, predicates, total cost and explicit ordering. `after` orders whole siblings, including nested rules. A stable tie-break applies only to independent work; conflicts need a dependency path. `Plan` reports one deterministic order, the resolved tree and summed declared costs, not executable code. Diagnostics identify the occurrence, reason and subject. Policy declarations do not prove atomic execution, safety, timing or authority.
 
-Both workspace packages are at 0.2.0. The ECS implementation is unchanged; HOS still pins the 0.1.0 core. See the [contract guide](https://github.com/bsgbryan/legion/wiki/Composition-contracts) for the boundary between a plan and executable behavior.
+Both workspace packages are now at 0.3.0. The ECS implementation is unchanged; HOS still pins the 0.1.0 core. See the [contract guide](https://github.com/bsgbryan/legion/wiki/Composition-contracts) for the boundary between a plan and executable behavior.
 
 `Environment` supplies the incoming events, predicates, available state, budgets and supported groups. A group must match both the ordered action names and the failure mode: supporting two operations separately does not guarantee an atomic pair. Outputs do not implicitly trigger same-tick work. Optional presentation cannot write authoritative state or emit gameplay events. Validation allows at most 256 sibling rules and parts combined; byte and work limits are inclusive and default to zero.
 
@@ -34,13 +46,15 @@ Configure a `World` with borrowed `Store`s, register typed queries and systems, 
 
 Limits per world: 128 live entities, eight component types, eight systems, 16 deferred commands. Each turn visits at most eight candidate rows of one system or eight deferred operations. User callbacks must themselves be bounded. No heap, OS scheduler, hardware calls or built-in clock. Do not serialize boot-local handles. The host is responsible for deterministic input order; arbitrary Rust callbacks are not automatically deterministic.
 
-HOS consumes native Rust. The browser Wasm artifact here is a **test fixture**, not a production game SDK. AI authoring, the catalog, manifest, specialized compiler and Frea integration are planned, not shipped. See the [architecture wiki](https://github.com/bsgbryan/legion/wiki).
+HOS consumes native Rust. The browser Wasm artifact here is a **test fixture**, not a production game SDK. AI authoring, the binary manifest, specialized compiler and Frea integration are planned, not shipped. See the [architecture wiki](https://github.com/bsgbryan/legion/wiki).
 
 ## Validation
 
 Use Rust nightly with Clippy, Python 3.11+, Bun and Make. Install `rustup target add aarch64-unknown-none-softfloat wasm32-unknown-unknown` and run `make test`. This checks licensing, strict lints/docs, native unit and stress tests, both release targets and an independent native/Wasm replay comparison. `make test_conformance` checks all 17 counters after 0–64 ticks, bounded progress and invalid requests. The release fixture permits one function export, no imports and less than 64 KiB. These are artifact checks, not a claim of a functioning game compiler. Native timing checks are regression budgets, not Pi benchmarks. Use both HOS board suites for integration.
 
 `make test_composition` compares selected plan values, order, costs and exact diagnostic cases across native Rust and Wasm against independent expectations. `make test_licensing` checks Cargo’s resolved dependency graph. The Composition probe inspects the separate hosted test fixture (no imports, one function export, under 128 KiB). This measures the test binary, not a game. The [public API tests](crates/composition/tests/coverage.rs) also check selection, exhaustion and recovery. The native debug budget is three seconds for 1,000 failed validations each followed by a successful two-child plan. Run `cargo test --locked -p legion-composition --test coverage repeated_recovery_budget -- --nocapture` to see elapsed time.
+
+`make test_discovery` runs the separate native/Wasm Catalog fixture (ten observations, no imports, one function export, under 256 KiB). `cargo test --locked -p legion-composition --test discovery -- --nocapture` checks 10,000 entries and 10,000 indexed lookups (under five seconds each for construction and the lookup batch; under 4 MiB for index payload, excluding borrowed definitions, map slack and allocator overhead). These are host regression budgets, not production hardware guarantees.
 
 ## Terms
 

@@ -3,9 +3,9 @@ strict := -D warnings -D missing_docs
 host := $(strict) -D linker-messages
 wasm := wasm32-unknown-unknown
 arm := aarch64-unknown-none-softfloat
-.PHONY: test test_licensing test_unit test_targets test_conformance test_composition
+.PHONY: test test_licensing test_unit test_targets test_conformance test_composition test_discovery
 
-test: test_licensing test_unit test_targets test_conformance test_composition
+test: test_licensing test_unit test_targets test_conformance test_composition test_discovery
 
 test_licensing:
 	python3 -B tests/audit.py -v
@@ -37,3 +37,9 @@ test_composition:
 	rustc --edition=2024 $(strict) --target $(wasm) -O --crate-type rlib --crate-name legion_composition crates/composition/src/lib.rs -o target/libcomposition_wasm.rlib
 	rustc --edition=2024 $(strict) --target $(wasm) --crate-type cdylib -O -C panic=abort -C strip=symbols tests/composition.rs --extern legion_composition=target/libcomposition_wasm.rlib -o target/composition.wasm
 	bun tests/composition.ts
+
+test_discovery: test_composition
+	rustc --edition=2024 $(host) -O tests/discovery.rs --extern legion_composition=target/libcomposition.rlib -o target/discovery
+	target/discovery > target/discovery.txt
+	rustc --edition=2024 $(strict) --target $(wasm) --crate-type cdylib -O -C panic=abort -C strip=symbols tests/discovery.rs --extern legion_composition=target/libcomposition_wasm.rlib -o target/discovery.wasm
+	bun tests/discovery.ts
