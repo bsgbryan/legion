@@ -45,18 +45,22 @@ fn main() {
     let folder = Path::new("target/phase28").join(case);
     fs::create_dir_all(&folder).unwrap();
     assert_eq!(folder.canonicalize().unwrap(), std::env::current_dir().unwrap().join(&folder));
-    let write = |name: &str, data: &str| {
+    let write = |name: &str, data: &[u8]| {
       let path = folder.join(name);
       if path.symlink_metadata().is_ok() {
         assert!(path.symlink_metadata().unwrap().is_file());
         fs::remove_file(&path).unwrap();
       }
       use std::io::Write;
-      fs::File::create_new(path).unwrap().write_all(data.as_bytes()).unwrap();
+      fs::File::create_new(path).unwrap().write_all(data).unwrap();
     };
-    write("simulation.rs", &plan.rust());
-    write("content.txt", &format!("{amount}\n"));
-    write("memory.report", &format!("{:#?}\n", plan.layout()));
-    write("selection.report", &format!("{:#?}\n", plan.uses()));
+    write("simulation.rs", plan.rust().as_bytes());
+    assert_eq!(plan.amount(), amount);
+    write("content.txt", format!("{}\n", plan.amount()).as_bytes());
+    if let Some(bytes) = plan.replay_manifest().unwrap() {
+      write("requirements.lg26", &bytes);
+    }
+    write("memory.report", format!("{:#?}\n", plan.layout()).as_bytes());
+    write("selection.report", format!("{:#?}\n", plan.uses()).as_bytes());
   }
 }

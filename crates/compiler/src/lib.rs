@@ -128,7 +128,7 @@ pub enum Slot {
 }
 
 /// One selected occurrence in validated execution order.
-#[derive(Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Use {
   /// Stable identity, independent of the alias.
   pub instance: Id,
@@ -139,7 +139,7 @@ pub struct Use {
 }
 
 /// Opaque specialization result. Consumers cannot alter the validated schedule.
-#[derive(Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Plan {
   game: Option<Game>,
   uses: Vec<Use>,
@@ -237,7 +237,7 @@ fn static_schedule() {
 }
 
 /// Exact u32 layout for the generated repr(C) simulation, excluding call stack and host I/O.
-#[derive(Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Layout {
   /// Ordered state fields with initial values; tick is always present.
   pub fields: Vec<(String, u32)>,
@@ -291,3 +291,4 @@ fn storage_by_selected_role() {
 }
 
 mod emit;
+mod content;
