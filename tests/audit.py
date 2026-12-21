@@ -14,14 +14,17 @@ CORE = 'crates/core/Cargo.toml'
 TOOLS = 'crates/composition/Cargo.toml'
 AUTHORING = 'crates/authoring/Cargo.toml'
 CLI = 'crates/cli/Cargo.toml'
-VERSION = '0.5.0'
+VERSION = '0.6.0'
 PACKAGES = {
     'bsgbryan-legion': CORE,
     'legion-composition': TOOLS,
     'legion-authoring': AUTHORING,
     'legion-cli': CLI,
+    'legion-compiler': 'crates/compiler/Cargo.toml',
+    'legion-gameplay': 'crates/gameplay/Cargo.toml',
 }
-EDGES = {'legion-authoring': 'legion-composition', 'legion-cli': 'legion-authoring'}
+EDGES = {'legion-authoring': 'legion-composition', 'legion-cli': 'legion-authoring',
+         'legion-compiler': 'legion-authoring'}
 
 
 def entries(text):
@@ -31,10 +34,13 @@ def entries(text):
     rows = {}
     for line in lines:
         path, group, kind, digest = line.split('\t')
-        if path in rows or group not in {'foundation', 'core', 'composition', 'authoring', 'validation'}:
+        if path in rows or group not in {'foundation', 'core', 'composition', 'authoring', 'validation', 'compiler', 'gameplay'}:
             raise ValueError('duplicate or unknown group')
         if path.startswith(('crates/authoring/', 'crates/cli/')) and group != 'authoring':
             raise ValueError('authoring group: ' + path)
+        for owner in ('compiler', 'gameplay'):
+            if path.startswith(f'crates/{owner}/') and group != owner:
+                raise ValueError('specialization group: ' + path)
         rows[path] = (kind, digest)
     return rows
 
@@ -164,6 +170,15 @@ class Review(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'unknown file'):
             audit({**self.files, unknown: b''}, {**self.rows, unknown: ('metadata', '-')})
 
+    def test_specialization(self):
+        for owner in ('compiler', 'gameplay'):
+            path = PACKAGES['legion-' + owner]
+            with self.assertRaisesRegex(ValueError, 'specialization group'):
+                entries(self.files[INDEX].decode().replace(path + '\t' + owner, path + '\tcore'))
+            bad = self.files[path] + b'\n[build-dependencies]\nunreviewed="1"'
+            with self.assertRaisesRegex(ValueError, 'package boundary: ' + path):
+                audit({**self.files, path: bad}, self.rows)
+
     def test_package_boundaries(self):
         audit(self.files, self.rows)
         for path in PACKAGES.values():
@@ -173,15 +188,15 @@ class Review(unittest.TestCase):
                 with self.subTest(path=path, bad=bad), self.assertRaisesRegex(ValueError, 'package boundary: ' + path):
                     audit({**self.files, path: bad}, self.rows)
         for path, before, after in [
-            ('Cargo.toml', b'0.5.0', b'0.5.1'),
+            ('Cargo.toml', b'0.6.0', b'0.6.1'),
             ('Cargo.toml', b'[workspace]', b'[workspace.dependencies]\nother="1"\n[workspace]'),
             (CORE, b'[lib]', b'[dependencies]\nlegion-authoring={path="../authoring"}\n[lib]'),
             (AUTHORING, b'../composition', b'../core'),
-            (AUTHORING, b'path = "../composition"', b'version = "0.5.0"'),
+            (AUTHORING, b'path = "../composition"', b'version = "0.6.0"'),
             (CLI, b'../authoring', b'../other/authoring'),
             (CLI, b'[dependencies]', b'[dependencies]\nlegion-composition={path="../composition"}'),
             (CLI, b'src/main.rs', b'src/other.rs'),
-            ('Cargo.lock', b'0.5.0', b'0.4.0'),
+            ('Cargo.lock', b'0.6.0', b'0.4.0'),
             ('Cargo.lock', b'"legion-authoring",', b'"legion-composition",'),
             ('Cargo.lock', b'"legion-composition",', b'"legion-composition", "bsgbryan-legion",'),
             ('Cargo.lock', b'[[package]]', b'[[package]]\nsource="registry+unapproved"'),

@@ -4,22 +4,33 @@ version = 4
 
 [[package]]
 name = "bsgbryan-legion"
-version = "0.5.0"
+version = "0.6.0"
 
 [[package]]
 name = "legion-authoring"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "legion-composition",
 ]
 
 [[package]]
 name = "legion-cli"
-version = "0.5.0"
+version = "0.6.0"
+dependencies = [
+ "legion-authoring",
+]
+
+[[package]]
+name = "legion-compiler"
+version = "0.6.0"
 dependencies = [
  "legion-authoring",
 ]
 
 [[package]]
 name = "legion-composition"
-version = "0.5.0"
+version = "0.6.0"
+
+[[package]]
+name = "legion-gameplay"
+version = "0.6.0"

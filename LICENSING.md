@@ -11,3 +11,5 @@ The portable core and the Composition tooling (including the Phase 25 in-memory 
 The village `.legion` files are inventoried example sources under the recorded grant. Its checked-in `Game.lock` is reviewed fixture metadata, not permission to distribute any implementation. Review each real project’s inputs and artifacts separately.
 
 Phase 27 adds two hosted packages under the approved Legion tools/SDK grant. Only `legion-cli` → `legion-authoring` → `legion-composition` path dependencies are approved. The core and Composition packages remain dependency-free. Review protocol behavior separately from third-party implementations; no MCP library is bundled.
+
+Phase 28 extends the approved compiler and runtime: `legion-compiler` uses only `legion-authoring`; `legion-gameplay` has no dependencies. Generated village simulations select portable gameplay directly without linking hosted tools. The Phase 27 graph above describes that release. Review emitted source, selected implementations and actual linked artifacts before distribution.
