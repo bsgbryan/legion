@@ -17,10 +17,14 @@ crates/composition/examples/mechanics.rs	composition	MIT OR Apache-2.0	-
 crates/composition/src/lib.rs	composition	MIT OR Apache-2.0	-
 crates/composition/src/resolve.rs	composition	MIT OR Apache-2.0	-
 crates/composition/src/validate.rs	composition	MIT OR Apache-2.0	-
+crates/composition/tests/coverage.rs	composition	MIT OR Apache-2.0	-
 crates/core/Cargo.toml	core	metadata	-
 crates/core/src/lib.rs	core	MIT OR Apache-2.0	281efd3adf6db814d2a2a93dd2738803ab06d7015bb2c77d59607b15b73533c9
 crates/core/src/runner.rs	core	MIT OR Apache-2.0	8f244e27ba675b12c531067ca90e9317d2cc178acf878c507b99b224f71f51de
 crates/core/src/tests.rs	core	MIT OR Apache-2.0	fe96d02fbb794892516e84ee209b37ef993aa3463baa011a15ec04cba6cab04d
 tests/audit.py	validation	MIT OR Apache-2.0	-
 tests/compare.ts	validation	MIT OR Apache-2.0	-
+tests/composition.rs	validation	MIT OR Apache-2.0	-
+tests/composition.ts	validation	MIT OR Apache-2.0	-
+tests/fixture.ts	validation	MIT OR Apache-2.0	-
 tests/probe.rs	validation	MIT OR Apache-2.0	-

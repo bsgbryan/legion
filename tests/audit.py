@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: MIT OR Apache-2.0
 """Check the reviewed file set, origin notices and dependency-free workspace."""
 import hashlib
+import json
 from pathlib import Path
 import subprocess
 import time
@@ -81,6 +82,13 @@ class Review(unittest.TestCase):
                                    ('Cargo.lock', self.files['Cargo.lock'] + b'[[package]]\nname="other"', 'package')]:
             with self.subTest(path=path), self.assertRaisesRegex(ValueError, message):
                 audit({**self.files, path: bad}, self.rows)
+
+    def test_resolved_dependencies(self):
+        graph = json.loads(subprocess.check_output(
+            ['cargo', 'metadata', '--offline', '--locked', '--format-version', '1'], timeout=10))
+        self.assertCountEqual([p['name'] for p in graph['packages']], ['bsgbryan-legion', 'legion-composition'])
+        for node in graph['resolve']['nodes']:
+            self.assertEqual(node['deps'], [], node['id'])
 
     def test_tooling_boundary(self):
         for bad in [self.files[TOOLS].replace(DUAL.encode(), b'MIT'),
