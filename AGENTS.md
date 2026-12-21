@@ -66,3 +66,30 @@ Every behavior addition or change requires thorough automated tests in all seven
 5. Diagnostics: exact expected failures without cascades; valid configurations clean.
 6. Cross-platform conformance: identical logical state and ordered events per completed tick on compatible targets, not raw memory equality.
 7. Specialization: inspect emitted artifacts, reject unintended dependencies, exports, imports and unused functionality. Check selected vs omitted functionality once generation is approved.
+
+## Write for the person making the game
+
+Bryan approved the voice of [the disappearing blacksmith](README.md#060--the-disappearing-blacksmith). Keep that warmth, curiosity and rigor in guides, reviews, comments and commits. Imagine sitting beside a developer who has just changed their mind about a mechanic. *If weapons no longer break, why should the game still set aside memory for a till?* Ask the question before naming the optimization. Invite a prediction, try a small experiment, reveal the evidence and explain why it changes the design. Teach enough for a reader to repeat it or disagree.
+
+Be generous with explanations, not with hype. Let a surprising result breathe. Use a little humor when it helps, never at the learner’s expense. Explain unfamiliar terms without assuming ignorance. Preserve personal voices and attributions. Use “we” for documented work, not invented human experience; distinguish Bryan’s choices, AI assistance and actual measurements. Share useful mistakes and remaining questions, not private transcripts. Ask Bryan when an example changes the meaning of gameplay or a public promise. Never imply an idea shipped because it makes a good story.
+
+### Match the document to the reader’s next question
+
+- **README:** help a curious game maker decide whether to explore. Start with something playable or observable, one short path to try it and a link deeper. Separate current capabilities from the destination.
+- **Wiki and tutorials:** follow a mechanic from question to decision to experiment. Give prerequisites, safe commands, expected observations, an interesting negative control, recovery and a next step. Keep the reader involved rather than narrating a changelog.
+- **Architecture and decision records:** trace data, ownership, authorizations and costs across package and host boundaries. Explain why this approach, what the simpler alternative would cost and when to revisit it. See [the two runtime paths](ARCHITECTURE.md).
+- **Specifications:** make [source and LG26](FORMAT.md), [LAP](PROTOCOL.md) and [specialization](SPECIALIZATION.md) independently implementable. Use exact versions, units, ordering, widths, lifetimes, budgets, error semantics, valid and rejected examples, compatibility and migration. Label proposals. Maintain one normative source per contract.
+- **API references and rustdoc:** answer “What can I call now?” Include a real caller, inputs, ownership, effects, bounds, completion, failure, retries and invalidation. Draw a sharp line between portable APIs, generated code, test exports and proposed SDKs.
+- **Validation, troubleshooting and release notes:** explain the symptom, safe reproduction, expected result, likely cause and recovery. State what changed for consumers, migration and known gaps. Report workload, target, toolchain, units, baseline and budget. Keep estimates, measured layouts, linked artifacts and gameplay timing distinct.
+- **Code comments:** capture the invariant or decision that might otherwise be accidentally undone. Explain an unsafe precondition, ordering dependency, exhaustion rule or counterexample. Preserve credits. Don’t restate the code.
+- **Commits:** use a concrete, searchable imperative subject, e.g. “Let the crystal give more health without rebuilding the game”. For substantial changes explain the player’s problem, why it matters, what changed, the alternative or tradeoff, how we checked it, remaining uncertainty, credits and migration. Keep typo fixes short. Don’t manufacture drama, repeat a diff or treat this as permission to commit.
+
+### Use complementary views
+
+Show a dependency graph for selection, a sequence for a yielded tick, a state machine for a session, a table for exact costs. Choose views that answer different questions. Give each Mermaid diagram a plain-text takeaway; use short labels, narrow layouts and meaning independent of color. Pair measured charts with values, units, environment and a reproducible check. Don’t draw a proposed arrow as a live dependency. Check examples, links, rendered diagrams where possible and contract parity; disclose unverified rendering. Synchronize affected guides, wiki and tests without rewriting unrelated sections.
+
+## Resuming after the documentation pause
+
+Checkpoint, not release authority: Phase 27 was published at source `76be230` and wiki `5edc8d9`. Phase 28 (0.6.0) finished in eleven source commits through `ba34777` and wiki `0ab6fcc`. Both were local at the pause; the approved blacksmith README edit followed. Preserve pending edits. Recheck branch, diff, upstream and both wiki/source tips before acting. Get explicit approval before publication, run licensing on the release checkout and verify remote revisions afterward.
+
+Next is **Phase 29 design**, not implementation: inspect Frea’s callers, TypeScript ECS, Wasm lifecycle, input, timing and presentation first. Present a recommendation to Bryan for the SDK and public ABI, ownership, compatibility, trust and validation. Do not replace Frea’s ECS, enable editor tools or interpret fixture exports as an approved SDK. HOS still uses the earlier pinned portable core; its application SDK and the shared playable game are later phases. Refresh this checkpoint when work resumes.

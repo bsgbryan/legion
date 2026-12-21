@@ -1,0 +1,131 @@
+# How many turns does it take to play one tick?
+
+You’ve just spent your last silver key. The door is still locked.
+
+For a player, that’s a bug. For a programmer, it’s an interesting question: **when is somebody allowed to look?**
+
+There are two answers worth keeping separate. The door operation must spend the key and unlock the door together, or do neither. And even after the door opens, the rest of the village might still be working through the same instant of game time. We don’t want to hand the renderer half a village.
+
+[Try the portable runner](#seventeen-counters-three-turns) · [Trace a village tick](#now-try-the-door) · [Choose an interface](#which-interface-do-i-want)
+
+## Where the work happens
+
+Imagine an author saying “Give the player a second gate.” There’s work we’d like to do once, while building the game, and work we’ll need to do every time someone tries a key. Which side should have to look up the meaning of *gate*?
+
+```mermaid
+flowchart TD
+  Author[Author or external agent] --> Review[CLI and LAP review]
+  Review -->|Independent human decision| Source[Accepted definitions and lock]
+  Source --> Check[Check contracts and both targets]
+  Check --> LG[LG26 requirements]
+  LG --> Compiler[Closed village compiler]
+  Pins[Trusted implementation pins] --> Compiler
+  Compiler --> Rust[Selected Rust and layout]
+  Compiler --> Content[Approved content and replay identity]
+  Rust --> Link[Trusted local compilation]
+  Gameplay[Portable gameplay functions] --> Link
+  Link --> Sim[Specialized simulation]
+  Content --> Sim
+  Host[Host input and pacing] --> Sim
+  Sim -->|Completed observations| Host
+```
+
+The running door doesn’t know what the author called it. It knows which key count and lock flag it owns. That is why changing an alias doesn’t require the player to carry a dictionary of all the names we considered.
+
+The arrows above show **information flow**, not Cargo dependencies. In particular, a tool that can inspect generated Rust cannot authorize or launch compilation. Here’s the actual package graph. An arrow means “depends on”.
+
+```mermaid
+flowchart TD
+  CLI[legion-cli] --> Compiler[legion-compiler]
+  CLI --> Authoring[legion-authoring]
+  Compiler --> Authoring
+  Authoring --> Composition[legion-composition]
+  Core[bsgbryan-legion]
+  Gameplay[legion-gameplay]
+```
+
+Those last two boxes are deliberately independent. The portable entity-component system (ECS) can walk a changing population. The specialized village knows every participant at build time and calls selected gameplay functions directly. It **doesn’t** run that ECS inside the generated simulation. A static layout saves us dynamic lookups here; it doesn’t solve arbitrary spawning, despawning or dynamic queries.
+
+## Seventeen counters, three turns
+
+Let’s start with something less exciting than a blacksmith. Seventeen counters. Why seventeen? Because sixteen would let an off-by-one bug hide behind two beautifully full batches.
+
+In [the portable probe](tests/probe.rs), every counter starts at its row number. Each tick replaces it with three times its previous value plus one, wrapping at 32 bits. Counter 16 should go from 16 to 49, then to 148. The runner visits at most eight candidate rows of one system per call. Imagine stopping after each one:
+
+| Call to `step_tick()` | Candidate indices visited | Result | Can the host borrow the world? |
+|---:|---|---|---|
+| 1 | 0–7 | `Pending` | No |
+| 2 | 8–15 | `Pending` | No |
+| 3 | 16 | `Ready(Ok(()))` | Yes. Counter 16 is now 49. |
+
+The first sixteen changes were real. They just weren’t ready to be observed from outside the runner. A **turn** is one bounded piece of work. A **tick** is one completed advance of simulation time. A display frame is a host choice; it needn’t be either of those.
+
+Run `make test_conformance` with the [workspace prerequisites](README.md#validation). It compares 17 counters at 65 boundaries, including tick zero: **1,105 values** on each target. [The independent expectation](tests/compare.ts) also checks invalid indices. This is a replay test, not a speed measurement.
+
+### Portable Rust API: keep the next call honest
+
+The Cargo package is `bsgbryan-legion`; its Rust library is `legion`. Start with [the actual caller](tests/probe.rs). `RUSTDOCFLAGS="-D warnings" cargo doc --locked --no-deps -p bsgbryan-legion` builds the full reference at `target/doc/legion/index.html`.
+
+| Task | Call and contract | If something goes wrong |
+|---|---|---|
+| Give a world some storage | Create a `Store<T>` and register it with `World::register`. The world borrows the store. Use a unique `Component::ID` in 0–7. | An ID collision is `DuplicateId`. An unregistered Rust type can’t borrow another type’s column. |
+| Find participants | `spawn`, `insert`, then `query::<T>()`, `and::<U>()` and `matching`. Match by identity, not coincident row numbers. | `ForeignQuery` or `Stale` means the handle isn’t valid here. Don’t persist boot-local handles. |
+| Schedule a rule | `add_system` before handing the world to `Runner::new`. Callbacks may edit values but must defer structural changes through `Commands::push`. | The 16 command slots are shared by the whole tick. Handle `CommandsFull`; a return error isn’t a rollback. |
+| Advance | `step_tick()` visits up to eight candidates from one system or up to eight deferred commands. The host must schedule another turn on `Pending`; there is no registered waker. | `completed()` is `None` while busy. `apply` returns `TickActive` without spending a turn. Don’t restart the tick. |
+| Observe | After `Ready`, inspect the result and `completed()`. `stats()` is cumulative, including work in flight. | `Ready(Err(e))` reports the first error **after** finishing the work. Earlier successful mutations remain. Don’t blindly replay the input. |
+
+[World and store reference](crates/core/src/lib.rs) · [Runner and command definitions](crates/core/src/runner.rs) · [Failure and recovery tests](crates/core/src/tests.rs)
+
+Here’s why the error distinction matters. Imagine a deferred list that destroys an entity, creates a replacement, attempts a change using the old identity and then creates one more entity. The stale change fails. The last creation still runs. The [test](crates/core/src/tests.rs) expects two live entities and an error, not a pristine copy of the old world.
+
+## Now try the door
+
+The generated village has a different API and a smaller unit of work: **one rule per turn**. A host submits one input word, then resumes until completion. It mustn’t submit the same keypress again just because it has another chance to draw.
+
+```mermaid
+sequenceDiagram
+  participant H as Host
+  participant V as Village
+  H->>V: Submit gate interaction once
+  V-->>H: Accepted
+  H->>V: Step one rule
+  V-->>H: Pending
+  H->>V: Try to read the lock
+  V-->>H: Unavailable
+  loop Until complete
+    H->>V: Resume without new input
+    V-->>H: Pending or complete
+  end
+  H->>V: Read completed key and lock state
+  V-->>H: Zero keys and unlocked
+```
+
+What if a player has no key? [`unlock`](crates/gameplay/src/lib.rs) checks the lock, computes the new key count and prepares both writes before touching either destination. If preparation fails, both values stay put. No full-world snapshot is needed. This guarantee belongs to that reviewed operation, not to every callback you could put in a `Runner`.
+
+### A small stateful Wasm experiment
+
+Run `make test_specialization` **only in a trusted checkout**; it compiles and runs generated code. The following is a call trace for `target/phase28/village/host.wasm`, not JavaScript SDK syntax. [The real Bun caller](tests/specialization.ts) checks the function signatures first.
+
+| Call | Expected result | What it tells us |
+|---|---|---|
+| `reset(10)` | `1` | A fresh village with a ten-point crystal. |
+| `read(5)`, `read(6)` | `1`, `1` | One key, one locked north gate. |
+| `submit(2)` | `1` | North gate interaction latched. |
+| `step()` six times | `0` each time | More rules remain. No new input. |
+| `read(6)`, `submit(2)` while pending | `4294967295`, `0` | No partial observation or duplicate submission. |
+| Seventh `step()` | `1` | The full village tick is complete. |
+| `read(5)`, `read(6)` | `0`, `0` | The key was spent and the gate opened. |
+
+Read unsigned words with `>>> 0` in JavaScript. The unavailable sentinel overlaps a valid numeric value; rely on completion, not the sentinel alone. A one-door build can finish in a single turn. **Never bake seven calls into a game loop.** See the [full input, event and read-index contract](SPECIALIZATION.md#run-one-tick). Neither these fixture exports nor the indexed replay probe are the Frea SDK.
+
+## Which interface do I want?
+
+| I want to… | Start here |
+|---|---|
+| Change a mechanic without granting write access | [Authoring walkthrough](AUTHORING.md) and [LAP operations](PROTOCOL.md#operations) |
+| Understand why a dependency or replay changed | [Source, lock and LG26 specification](FORMAT.md) |
+| Compare selected code with actual artifact evidence | [Specialization experiment](SPECIALIZATION.md#inspect-the-outputs) |
+| Add a system to a dynamic world | [Portable Rust example](tests/probe.rs) and [core API](crates/core/src/lib.rs) |
+| Design a future host integration | [Proposed host ABI](https://github.com/bsgbryan/legion/wiki/Host-ABI), not a shipped interface |
+
+If you want a second experiment, try the same keypress in `crystal/host.wasm`. Should a game that has no doors spend a turn deciding whether to open one? The [host tests](tests/specialization.ts) expect it to reject the input without advancing time.

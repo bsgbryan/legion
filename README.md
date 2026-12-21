@@ -12,9 +12,29 @@ The goal: **one set of game rules, two ways to play.** Native Rust on [HOS](http
 
 ## 0.6.0 · The disappearing blacksmith
 
-Remove the blacksmith and the village loses its till, repair logic and payment transaction. Add a second gate and the doors share code but never a key. Double the crystal bonus and the replay requirements change while the Wasm stays byte-for-byte identical.
+Suppose you’re making a little adventure game. You’ve spent the afternoon playtesting it, and you’ve come to a decision: weapons are more fun when they don’t break.
 
-Run `make test_specialization` to [compile and play back nine simulations](SPECIALIZATION.md). The village backend generates direct, bounded Rust from checked requirements. Native Rust and two Wasm fixtures follow the same recorded inputs. Bare-metal AArch64 is compile-only. This is an executable simulation, not a renderer or general game SDK.
+Well, there goes the village repair shop. Sorry, blacksmith.
+
+Now, here’s the question that got us excited about building Legion: **once you’ve taken the blacksmith out of your game, how much of the blacksmith is still in your game?**
+
+Does the simulation still set aside memory for the coins in the till? Is there still code in the executable that knows how to repair a sword? How would we know?
+
+We built the village twice to find out.
+
+Without the blacksmith, the simulation needed 60 bytes of storage instead of 72. We also looked inside the linked native executable. The repair function we’d found in the first build was gone from the second. And when we asked for a repair anyway, the simulation rejected the request.
+
+What I love about this experiment is that we can turn it around. Remember that red crystal behind the waterfall? Suppose a ten-point bonus feels a little stingy. Let’s give the player twenty.
+
+This time, **we want the game to play differently without changing a single byte of executable code.** The crystal already knows how to increase maximum health. We’re just telling it how much.
+
+So we built both versions and compared the WebAssembly files, byte for byte. They were identical. The player who walked in with 3/10 health walked out with 3/20 in one version and 3/30 in the other. We recorded the different crystal values so we can replay either game.
+
+That’s what we mean by *specialization*. We want you to be able to change your mind about how your game works, and we want Legion to do just the work that change requires.
+
+**Want to see for yourself?** Run `make test_specialization` to [build and play back nine simulations](SPECIALIZATION.md). Try comparing `village/selection.report` and `no_smith/selection.report` under `target/phase28/` first. Then take a look at the Rust Legion generated for each one.
+
+So far, we’ve run these village rules in native Rust and two WebAssembly test programs, one turn at a time, with the same inputs. We’ve also compiled them for bare-metal AArch64, but haven’t run them on a Raspberry Pi yet. You can play back the simulation today; drawing the village and giving you a general-purpose game SDK are still ahead of us.
 
 ## 0.5.0 · Give the crystal a raise
 
@@ -63,6 +83,8 @@ All six workspace packages are at 0.6.0. The ECS implementation is unchanged; HO
 Run `cargo run --locked -p legion-composition --example mechanics`. The [worked examples](crates/composition/examples/mechanics.rs) validate a village containing a crystal, locked door, temporary speed potion and blacksmith. Each also demonstrates a rejected change. Small hand-written reference checks illustrate the intended outcomes, not generated gameplay. For example, exhaustion must leave the crystal and maximum health unchanged. An `Atomic` declaration alone cannot supply rollback in the ECS.
 
 ## Portable core
+
+[Why does one tick take three turns?](ARCHITECTURE.md) Follow seventeen counters through the portable runner, then see why the village takes a different route.
 
 **What works today:** a small, single-owner Rust entity-component system (ECS) extracted from HOS. The `bsgbryan-legion` package exports the `legion` crate. It is unrelated to the existing crates.io package named `legion`.
 

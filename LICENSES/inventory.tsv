@@ -1,6 +1,7 @@
 path	group	kind	sha256
 .gitignore	foundation	metadata	-
 AGENTS.md	foundation	document	-
+ARCHITECTURE.md	foundation	document	-
 AUTHORING.md	authoring	document	-
 CONTRIBUTING.md	foundation	document	-
 Cargo.lock	foundation	metadata	-
