@@ -283,3 +283,199 @@ fn search_intersects_terms_and_prefers_compositions() {
     assert!(view.search(&q).unwrap().is_empty());
   }
 }
+
+/// Requested guarantees and explicit bindings. No implicit values or role inference.
+#[derive(Default, Clone, Debug)]
+pub struct Need<'a> {
+  /// Required observable effects across the selected roots.
+  pub effects: Vec<&'a str>,
+  /// Effects prohibited anywhere in the selected tree.
+  pub forbidden: Vec<&'a str>,
+  /// Apply each binding to all selected roots declaring that parameter.
+  pub values: Vec<(&'a str, Value<'a>)>,
+  /// Local role to concrete participant, shared by matching root roles.
+  pub roles: Vec<(&'a str, &'a str)>,
+  /// Require a single root with one explicit group (not a transaction over parts).
+  pub group: Option<Support<'a>>,
+}
+
+/// Trusted caller facts for one immutable view; never supplied by a search term.
+pub struct Context<'a> {
+  /// Compiled target.
+  pub target: Target,
+  /// Entries independently cleared for this build, including rights and evidence.
+  pub reviewed: Vec<Key<'a>>,
+  /// Previously authorized services.
+  pub permissions: Vec<&'a str>,
+  /// Implementations already linked, not free runtime instances.
+  pub linked: Vec<Key<'a>>,
+  /// Remaining executable byte budget.
+  pub code_budget: u64,
+  /// Available state, group support and remaining occurrence budgets.
+  pub environment: Environment<'a>,
+}
+
+/// Checked incremental requirements, not a proof of native code behavior.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Assessment<'a> {
+  /// Missing effects. A nonempty list means partial, never a solution.
+  pub missing: Vec<&'a str>,
+  /// At least one supplied value differs from a default or fills a required slot.
+  pub configured: bool,
+  /// Per-occurrence storage and work, including descendants.
+  pub cost: Cost,
+  /// Incremental code estimate, counted once per new definition.
+  pub code_bytes: u64,
+  /// Fully qualified dependencies including the roots.
+  pub selected: Vec<Key<'a>>,
+  /// Phase 24 execution order for review.
+  pub order: Vec<String>,
+}
+
+#[derive(Default)]
+struct Selection<'a> {
+  entries: BTreeMap<&'a str, &'a Entry<'a>>,
+  stack: Vec<Key<'a>>,
+  code: u64,
+  occurrences: usize,
+}
+
+impl<'a> Catalog<'a> {
+  fn visit(&self, key: Key<'a>, ctx: &Context<'_>, set: &mut Selection<'a>) -> Result<(), Diagnostic> {
+    let (scope, name) = key;
+    let e = self.inspect(key).ok_or_else(|| error(scope, "missing dependency", name))?;
+    if set.stack.contains(&key) { return Err(error(scope, "composition cycle", name)); }
+    if set.stack.len() >= DEPTH { return Err(error(scope, "depth limit", name)); }
+    set.occurrences += 1;
+    if set.occurrences > OCCURRENCES { return Err(error(scope, "occurrence limit", name)); }
+    let c = &e.claims;
+    if let Some(old) = set.entries.insert(name, e) {
+      if old.scope != scope { return Err(error(scope, "ambiguous dependency", name)); }
+    } else {
+      if !c.targets.contains(&ctx.target) { return Err(error(scope, "unsupported target", name)); }
+      if !c.deterministic { return Err(error(scope, "determinism unconfirmed", name)); }
+      if c.origin.trim().is_empty() || !e.definition.assurance.evidence.iter().any(|s| !s.trim().is_empty()) {
+        return Err(error(scope, "missing evidence", name));
+      }
+      if !ctx.reviewed.contains(&key) { return Err(error(scope, "review required", name)); }
+      for service in &c.permissions {
+        if !ctx.permissions.contains(service) { return Err(error(name, "permission required", service)); }
+      }
+      if !ctx.linked.contains(&key) {
+        let bytes = c.code_bytes.ok_or_else(|| error(scope, "unknown code cost", name))?;
+        set.code = set.code.checked_add(bytes).ok_or_else(|| error(name, "cost overflow", "code"))?;
+        if set.code > ctx.code_budget { return Err(error(name, "budget exceeded", "code")); }
+      }
+    }
+    set.stack.push(key);
+    for part in &e.definition.parts {
+      let child = c.imports.iter().find(|k| k.1 == part.target).copied().unwrap_or((scope, part.target));
+      self.visit(child, ctx, set)?;
+    }
+    set.stack.pop();
+    Ok(())
+  }
+
+  /// Check selected roots together. Never infer atomicity or sequencing across roots.
+  /// An error blocks reuse; success with missing effects is only a partial match.
+  pub fn assess(&self, roots: &[Key<'a>], need: &Need<'a>, ctx: &Context<'_>) -> Result<Assessment<'a>, Diagnostic> {
+    if roots.is_empty() || roots.len() > OCCURRENCES { return Err(error("request", "invalid root count", "roots")); }
+    if need.effects.is_empty() { return Err(error("request", "missing effects", "effects")); }
+    unique("request", need.effects.iter().copied())?;
+    unique("request", need.values.iter().map(|v| v.0))?;
+    unique("request", need.roles.iter().map(|r| r.0))?;
+    unique("roots", roots.iter().map(|k| k.1))?;
+    let mut set = Selection::default();
+    for &key in roots { self.visit(key, ctx, &mut set)?; }
+    for e in set.entries.values() {
+      for effect in &e.claims.effects {
+        if need.forbidden.contains(effect) || set.entries.values().any(|other| other.claims.excludes.contains(effect)) {
+          return Err(error(e.definition.name, "conflicting effect", effect));
+        }
+      }
+      for effect in &need.effects {
+        if e.claims.excludes.contains(effect) { return Err(error(e.definition.name, "excluded requirement", effect)); }
+      }
+    }
+    if let Some(group) = &need.group {
+      let d = self.entries[&roots[0]].definition;
+      if roots.len() != 1 || !d.parts.is_empty() || d.rules.len() != 1 || d.rules[0].failure != group.failure
+        || !d.rules[0].behavior.actions().iter().map(|a| a.name).eq(group.actions.iter().copied()) {
+        return Err(error("request", "group mismatch", d.name));
+      }
+    }
+    let mut defs: Vec<_> = set.entries.values().map(|e| e.definition.clone()).collect();
+    let mut combined = Composition { name: "proposal", intent: "check independent roots", ..Default::default() };
+    let mut configured = false;
+    let mut used = std::collections::BTreeSet::new();
+    let mut covered = std::collections::BTreeSet::new();
+    for key in roots {
+      let e = self.entries[key];
+      covered.extend(e.claims.effects.iter().copied());
+      let d = e.definition;
+      let mut part = Part { name: d.name, target: d.name, ..Default::default() };
+      for &role in &d.roles {
+        if !combined.roles.contains(&role) { combined.roles.push(role); }
+        part.roles.push((role, role));
+      }
+      for &(name, value) in &need.values {
+        if let Some(p) = d.parameters.iter().find(|p| p.name == name) {
+          configured |= p.default != Some(value);
+          used.insert(name);
+          part.arguments.push((name, Binding::Literal(value)));
+        }
+      }
+      combined.parts.push(part);
+    }
+    for &(name, _) in &need.values {
+      if !used.contains(name) { return Err(error("request", "unknown parameter", name)); }
+    }
+    let mut instance = Instance { name: "review", roles: need.roles.clone(), ..Default::default() };
+    let mut label = String::from("proposal");
+    if roots.len() == 1 {
+      instance.target = roots[0].1;
+      instance.values.clone_from(&need.values);
+    } else {
+      while set.entries.contains_key(label.as_str()) { label.push('_'); }
+      combined.name = &label;
+      instance.target = &label;
+      defs.push(combined);
+    }
+    let plan = validate(&defs, &[], &instance, &ctx.environment)?;
+    Ok(Assessment { configured, code_bytes: set.code, cost: plan.cost, order: plan.order,
+      selected: set.entries.values().map(|e| e.key()).collect(),
+      missing: need.effects.iter().copied().filter(|s| !covered.contains(s)).collect() })
+  }
+}
+
+#[cfg(test)]
+mod compatibility {
+  use super::*;
+  #[test]
+  fn dependencies_require_their_own_review_and_support() {
+    let mut leaf = Composition { name: "effect", intent: "change", ..Default::default() };
+    leaf.assurance.evidence.push("fixture");
+    let mut parent = leaf.clone();
+    parent.name = "pickup";
+    parent.parts.push(Part { name: "apply", target: "effect", ..Default::default() });
+    let mut entries = [Entry::new("game", &parent), Entry::new("base", &leaf)];
+    for e in &mut entries {
+      e.claims = Claims { origin: "local", deterministic: true, targets: vec![Target::Native], code_bytes: Some(4), ..Default::default() };
+    }
+    entries[0].claims.imports.push(entries[1].key());
+    entries[0].claims.effects.push("health");
+    let mut ctx = Context { target: Target::Native, reviewed: vec![entries[0].key()], linked: vec![], permissions: vec![], code_budget: 8, environment: Environment::default() };
+    let need = Need { effects: vec!["health", "save"], ..Default::default() };
+    let root = [entries[0].key()];
+    let local = Catalog::build(&entries, &["game"]).unwrap();
+    assert_eq!(local.assess(&root, &need, &ctx).unwrap_err().reason, "missing dependency");
+    let view = Catalog::build(&entries, &["game", "base"]).unwrap();
+    assert_eq!(view.assess(&root, &need, &ctx).unwrap_err().reason, "review required");
+    ctx.reviewed.push(entries[1].key());
+    let partial = view.assess(&root, &need, &ctx).unwrap();
+    assert_eq!(partial.missing, ["save"]);
+    assert_eq!(partial.code_bytes, 8);
+    ctx.target = Target::Wasm;
+    assert_eq!(view.assess(&root, &need, &ctx).unwrap_err().reason, "unsupported target");
+  }
+}
