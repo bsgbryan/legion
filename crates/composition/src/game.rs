@@ -86,6 +86,7 @@ pub struct Project {
   id: Id,
   tick: u32,
   uses: Vec<Occurrence>,
+  variants: BTreeMap<Id, (Id, BTreeMap<String, Scalar>)>,
 }
 
 fn text<'a>(doc: &'a Document, section: &str, key: &str) -> Result<&'a str, &'static str> {
@@ -193,7 +194,9 @@ impl Project {
         return Err("identity collision");
       }
     }
-    Ok(Self { locations, id, tick, uses })
+    let selected: BTreeSet<_> = uses.iter().filter_map(|item| item.variant).collect();
+    variants.retain(|key, _| selected.contains(key));
+    Ok(Self { locations, id, tick, uses, variants })
   }
 
   /// Direct roots for explicit lock resolution or update.
@@ -220,6 +223,17 @@ impl Project {
       order: vec![],
     };
     game.resolve(contracts, env)?;
+    // Merged bindings alone cannot reveal invalid values hidden by overrides.
+    for (package, defaults) in self.variants.values() {
+      let contract = contracts.iter().find(|c| c.package.id == *package).ok_or("missing package")?;
+      for (key, value) in defaults {
+        let parameter =
+          contract.definition.parameters.iter().find(|p| p.name == key).ok_or("unknown parameter")?;
+        if !parameter.domain.accepts(value.value()) {
+          return Err("invalid variant value");
+        }
+      }
+    }
     game.check()?;
     Ok(game)
   }

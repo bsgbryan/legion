@@ -10,6 +10,18 @@ The goal: **one set of game rules, two ways to play.** Native Rust on [HOS](http
 
 [Follow the crystal from idea to tests →](https://github.com/bsgbryan/legion/wiki/Compositions)
 
+## 0.4.0 · Reproducible game requirements
+
+Change the [village crystal](crates/composition/examples/village/Game.legion) from ten points to twelve. Its [instances](crates/composition/examples/village/scene.legion) still refer to the same variant. Its [dependency lock](crates/composition/examples/village/Game.lock) does not change. The gameplay manifest does.
+
+```sh
+cargo run --locked -p legion-composition --example build_game
+```
+
+The [example](crates/composition/examples/build_game.rs) verifies the checked-in lock, resolves the village, encodes and independently reads LG26 in memory, checks both target plans and demonstrates the edit without writing source files. It produces build requirements, not a playable game. `--locked` protects Cargo’s workspace lock; the example separately verifies `Game.lock`.
+
+**Review the diff, not the traversal order.** One LF-terminated record per durable package ID, with sorted direct dependencies. No timestamps, discovery order or dense indexes. Ordinary builds never refresh pins. `Lock::propose_update` returns changed records and affected consumers for review. The trusted offline provider supplies exact immutable source and implementation revisions; labels alone do not authenticate bytes. See the [source, lock and LG26 specification](FORMAT.md).
+
 ## 0.3.0 · Discovery and reuse
 
 **Can a mushroom borrow a potion’s magic?** The village potion gives a fixed 25% speed bonus. Calling it a mushroom won’t double your speed. The [discovery example](crates/composition/examples/discovery.rs) rejects that shortcut, finds an explicitly configurable alternative and shows six more requests, including a blacksmith who doesn’t yet know how to lift curses.
@@ -30,7 +42,7 @@ Use `resolve` with a set of definitions, named variants and one root `Instance`.
 
 `validate` resolves the selected instance, checks component and resource providers, declared action-group support, events, predicates, total cost and explicit ordering. `after` orders whole siblings, including nested rules. A stable tie-break applies only to independent work; conflicts need a dependency path. `Plan` reports one deterministic order, the resolved tree and summed declared costs, not executable code. Diagnostics identify the occurrence, reason and subject. Policy declarations do not prove atomic execution, safety, timing or authority.
 
-Both workspace packages are now at 0.3.0. The ECS implementation is unchanged; HOS still pins the 0.1.0 core. See the [contract guide](https://github.com/bsgbryan/legion/wiki/Composition-contracts) for the boundary between a plan and executable behavior.
+Both workspace packages are now at 0.4.0. The ECS implementation is unchanged; HOS still pins the 0.1.0 core. See the [contract guide](https://github.com/bsgbryan/legion/wiki/Composition-contracts) for the boundary between a plan and executable behavior.
 
 `Environment` supplies the incoming events, predicates, available state, budgets and supported groups. A group must match both the ordered action names and the failure mode: supporting two operations separately does not guarantee an atomic pair. Outputs do not implicitly trigger same-tick work. Optional presentation cannot write authoritative state or emit gameplay events. Validation allows at most 256 sibling rules and parts combined; byte and work limits are inclusive and default to zero.
 
@@ -46,7 +58,7 @@ Configure a `World` with borrowed `Store`s, register typed queries and systems, 
 
 Limits per world: 128 live entities, eight component types, eight systems, 16 deferred commands. Each turn visits at most eight candidate rows of one system or eight deferred operations. User callbacks must themselves be bounded. No heap, OS scheduler, hardware calls or built-in clock. Do not serialize boot-local handles. The host is responsible for deterministic input order; arbitrary Rust callbacks are not automatically deterministic.
 
-HOS consumes native Rust. The browser Wasm artifact here is a **test fixture**, not a production game SDK. AI authoring, the binary manifest, specialized compiler and Frea integration are planned, not shipped. See the [architecture wiki](https://github.com/bsgbryan/legion/wiki).
+HOS consumes native Rust. The browser Wasm artifact here is a **test fixture**, not a production game SDK. AI authoring, the specialized compiler and Frea integration are planned, not shipped. See the [architecture wiki](https://github.com/bsgbryan/legion/wiki).
 
 ## Validation
 
@@ -55,6 +67,8 @@ Use Rust nightly with Clippy, Python 3.11+, Bun and Make. Install `rustup target
 `make test_composition` compares selected plan values, order, costs and exact diagnostic cases across native Rust and Wasm against independent expectations. `make test_licensing` checks Cargo’s resolved dependency graph. The Composition probe inspects the separate hosted test fixture (no imports, one function export, under 128 KiB). This measures the test binary, not a game. The [public API tests](crates/composition/tests/coverage.rs) also check selection, exhaustion and recovery. The native debug budget is three seconds for 1,000 failed validations each followed by a successful two-child plan. Run `cargo test --locked -p legion-composition --test coverage repeated_recovery_budget -- --nocapture` to see elapsed time.
 
 `make test_discovery` runs the separate native/Wasm Catalog fixture (ten observations, no imports, one function export, under 256 KiB). `cargo test --locked -p legion-composition --test discovery -- --nocapture` checks 10,000 entries and 10,000 indexed lookups (under five seconds each for construction and the lookup batch; under 4 MiB for index payload, excluding borrowed definitions, map slack and allocator overhead). These are host regression budgets, not production hardware guarantees.
+
+`make test_manifest` compares native and Wasm manifest and lock bytes with an independent reference (one test function, no imports, under 384 KiB). `cargo test --locked -p legion-composition --test build -- --nocapture` exercises malformed inputs and a 255-occurrence debug build (five seconds, 24 KiB manifest and 128-byte single-package lock budgets for this fixture only).
 
 ## Terms
 

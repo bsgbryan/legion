@@ -4,6 +4,7 @@ AGENTS.md	foundation	document	-
 CONTRIBUTING.md	foundation	document	-
 Cargo.lock	foundation	metadata	-
 Cargo.toml	foundation	metadata	-
+FORMAT.md	composition	document	-
 LICENSE-APACHE	foundation	notice	a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2
 LICENSE-MIT	foundation	notice	0048aeb112c9266740e87c9a7d889ff677084f0655c4fd09d2b56d2232dbbf42
 LICENSES/inventory.tsv	foundation	metadata	-
@@ -31,6 +32,7 @@ crates/composition/src/resolve.rs	composition	MIT OR Apache-2.0	-
 crates/composition/src/source.rs	composition	MIT OR Apache-2.0	-
 crates/composition/src/targets.rs	composition	MIT OR Apache-2.0	-
 crates/composition/src/validate.rs	composition	MIT OR Apache-2.0	-
+crates/composition/tests/build.rs	composition	MIT OR Apache-2.0	-
 crates/composition/tests/coverage.rs	composition	MIT OR Apache-2.0	-
 crates/composition/tests/discovery.rs	composition	MIT OR Apache-2.0	-
 crates/core/Cargo.toml	core	metadata	-
@@ -38,6 +40,8 @@ crates/core/src/lib.rs	core	MIT OR Apache-2.0	281efd3adf6db814d2a2a93dd2738803ab
 crates/core/src/runner.rs	core	MIT OR Apache-2.0	8f244e27ba675b12c531067ca90e9317d2cc178acf878c507b99b224f71f51de
 crates/core/src/tests.rs	core	MIT OR Apache-2.0	fe96d02fbb794892516e84ee209b37ef993aa3463baa011a15ec04cba6cab04d
 tests/audit.py	validation	MIT OR Apache-2.0	-
+tests/build.rs	validation	MIT OR Apache-2.0	-
+tests/build.ts	validation	MIT OR Apache-2.0	-
 tests/compare.ts	validation	MIT OR Apache-2.0	-
 tests/composition.rs	validation	MIT OR Apache-2.0	-
 tests/composition.ts	validation	MIT OR Apache-2.0	-
