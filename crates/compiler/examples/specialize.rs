@@ -49,6 +49,9 @@ fn main() {
       let path = folder.join(name);
       if path.symlink_metadata().is_ok() {
         assert!(path.symlink_metadata().unwrap().is_file());
+        if fs::read(&path).unwrap() == data {
+          return;
+        }
         fs::remove_file(&path).unwrap();
       }
       use std::io::Write;
@@ -61,6 +64,19 @@ fn main() {
       write("requirements.lg26", &bytes);
     }
     write("memory.report", format!("{:#?}\n", plan.layout()).as_bytes());
-    write("selection.report", format!("{:#?}\n", plan.uses()).as_bytes());
+    let mut selection = String::new();
+    for item in plan.uses() {
+      use std::fmt::Write;
+      writeln!(
+        selection,
+        "{} {:?} {:?} {}",
+        item.instance,
+        item.implementation,
+        item.slot,
+        item.implementation.rules().join(",")
+      )
+      .unwrap();
+    }
+    write("selection.report", selection.as_bytes());
   }
 }

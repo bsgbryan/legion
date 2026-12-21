@@ -290,7 +290,30 @@ fn storage_by_selected_role() {
   assert_eq!((more.state_bytes, more.simulation_bytes, more.rules, more.packages), (60, 80, 8, 4));
 }
 
-mod emit;
-mod content;
 mod artifact;
+mod content;
+mod emit;
 pub use artifact::report;
+
+#[test]
+fn stable_codegen_under_reordering_and_rejection() {
+  let mut files = fixture();
+  let expected = Plan::build(&files).unwrap();
+  let sections = files["scene.legion"].split("[instance ").skip(1).collect::<Vec<_>>();
+  let reordered = sections.into_iter().rev().map(|section| format!("[instance {section}\n")).collect();
+  files.insert("scene.legion".into(), reordered);
+  let bytes = expected.replay_manifest().unwrap().unwrap();
+  let mut broken = bytes.clone();
+  let start = std::time::Instant::now();
+  for i in 0..128 {
+    broken[i] ^= 1;
+    assert!(Plan::checked(&files, &broken).is_err());
+    broken[i] ^= 1;
+    let plan = Plan::checked(&files, &bytes).unwrap();
+    assert_eq!(plan, expected);
+    assert_eq!(plan.rust(), expected.rust());
+  }
+  let elapsed = start.elapsed();
+  eprintln!("128 checked rejection/rebuild pairs: {elapsed:?}");
+  assert!(elapsed < std::time::Duration::from_secs(5));
+}

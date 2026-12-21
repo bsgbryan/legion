@@ -47,6 +47,21 @@ Brackets denote optional fields. No operation in this table writes files. Accept
 
 `effects` is comma-separated. `roles` and `values` are JSON objects encoded as strings, respectively mapping names to participant strings and to integer, boolean or choice values. Target defaults to `native`; `wasm` is the other choice. Planning defaults to width 1 (maximum 4) and 64 attempts (maximum 256). `incomplete=true` does not establish absence. A partial match is not a solution.
 
+### Phase 28 read-only extensions
+
+The same dispatcher now exposes 24 operations. All six below rebuild the accepted village. They do not compile, link, open additional files, execute, apply or grant authority.
+
+| Operation | Arguments | Rows |
+|---|---|---|
+| `build.plan` | none | instance, implementation, binding and ordered rules per selected occurrence |
+| `build.estimate` | none | state_bytes, simulation_bytes, rules, packages per [layout contract](SPECIALIZATION.md) |
+| `build.explain` | id | matching selected instance row, not a package ID |
+| `build.compare` | amount | hypothetical decimal crystal amount 1–100; change is Unchanged or Content for the village |
+| `artifact.inspect` | none | rust: exact generated Rust text, not a binary |
+| `artifact.verify` | rust | status verified on exact text equality or `artifact.mismatch`; no path lookup |
+
+### Pagination and sessions
+
 Search and history default to 32 items, limit 1–64. Repeat the original arguments plus `cursor` from the trailing `next_cursor` row. There is one current cursor and one pending proposal per process. Continuing requires unchanged files and query. New successful proposals replace old ones. CLI invocations cannot continue another invocation’s session. IDs are neither global nor credentials.
 
 ## Edits and review

@@ -242,6 +242,17 @@ def main():
     for path in (ROOT, GAMEPLAY, *inputs):
         if path.resolve(strict=True) != path.absolute():
             raise ValueError(f'refusing redirected fixture path: {path}')
+    # Run the trusted generator again. Identical results should not touch reviewed outputs.
+    reports = [ROOT / case / name for case in CASES for name in ('selection.report', 'memory.report')]
+    manifests = [ROOT / case / 'requirements.lg26' for case in CASES if case != 'empty']
+
+    def snapshot():
+        return {p: (p.stat().st_ino, p.stat().st_mtime_ns, p.read_bytes()) for p in inputs + reports + manifests}
+
+    before = snapshot()
+    subprocess.run(['target/debug/examples/specialize'], check=True, timeout=15)
+    if snapshot() != before:
+        raise AssertionError('non-deterministic output or unchanged fixture rewritten')
     print(platform.system(), platform.machine(), subprocess.check_output(
         ['rustc', '-V'], text=True, timeout=10).strip(), flush=True)
     with tempfile.TemporaryDirectory(dir=ROOT) as directory:

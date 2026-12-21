@@ -14,6 +14,7 @@ Makefile	foundation	MIT OR Apache-2.0	-
 PROTOCOL.md	authoring	document	-
 PROVENANCE.md	foundation	document	-
 README.md	foundation	document	-
+SPECIALIZATION.md	compiler	document	-
 THIRD_PARTY.md	foundation	notice	94bd4f573499ffc7b59f7bcd11538fecfe4e9f00a18d051c5ff70d297b438711
 crates/authoring/Cargo.toml	authoring	metadata	-
 crates/authoring/src/decisions.rs	authoring	MIT OR Apache-2.0	-

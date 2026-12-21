@@ -2,7 +2,7 @@
 
 > Make the village crystal worth twenty points of maximum health. Leave current health alone.
 
-At 3/10 the expected result is **3/30**, not 23/30. An external agent can turn that request into a typed proposal. Legion checks the configuration, not the meaning of English or the execution of a future pickup system. The same tools work without an agent.
+At 3/10 the expected result is **3/30**, not 23/30. An external agent can turn that request into a typed proposal. Legion checks the configuration, not the meaning of English. The specialization harness separately executes the pickup. The same tools work without an agent.
 
 ## Try a read-only review
 
@@ -59,8 +59,18 @@ Example only, **not installed**. Build the binary first. Substitute trusted abso
 
 The local server does not contact a model. An editor may forward returned project data to its configured provider; decide what it may see first. The server cannot apply changes or recover transactions. Disable unrelated shell and file tools if the agent must not write. Restarting loses cursors and proposals, not accepted files.
 
+## Explain a specialized build
+
+```sh
+target/debug/legion build.estimate crates/composition/examples/village
+target/debug/legion build.explain crates/composition/examples/village id=00000000000000000000000000000022
+target/debug/legion build.compare crates/composition/examples/village amount=20
+```
+
+Expect 72 bytes of simulation storage, a gate bound to the shared Door implementation and a `Content` change. These read the **accepted** files, not a pending proposal. `artifact.inspect` returns generated Rust in memory. `artifact.verify` compares submitted text, never a path. Only trusted local tooling should [compile and execute the matrix](SPECIALIZATION.md).
+
 ## Scope and verification
 
-The CLI currently binds only the compiled village profile. Rust hosts supply their own reviewed `Profile`, permissions, evidence, policy and callbacks. The only hosted package edges are `legion-cli` → `legion-authoring` → `legion-composition`; the portable core remains independent. No plugin loading, autonomous Rust generation, persistent proposal store, first-party model, game compiler or host SDK is included. [LAP v1](PROTOCOL.md) is for development. [LG26](FORMAT.md) describes requirements, not the future gameplay ABI.
+The CLI currently binds only the compiled village profile. Rust hosts supply their own reviewed `Profile`, permissions, evidence, policy and callbacks. The CLI depends on authoring and the village compiler, which depends on authoring. Only authoring depends on Composition. The core and portable gameplay packages are independent. No plugin loading, autonomous new executable behavior, persistent proposal store, first-party model or production host SDK is included. [LAP v1](PROTOCOL.md) is for development. [LG26](FORMAT.md) describes requirements, not the future gameplay ABI.
 
 `make test_protocol` drives disposable projects through the real binary. `make test_authoring` compares native and Wasm review results with independent expectations. On macOS arm64, rustc 1.100.0-nightly c656540d6, optimized, Bun 1.4.5: 128 native cycles took 99.2 ms in one run (three-second regression budget); 145 observations agreed. The stripped Wasm test fixture was 464,538 bytes (under 640 KiB), with no imports and one function export. These are tooling measurements, not Pi or game performance. Run `make test` for the full gates.
