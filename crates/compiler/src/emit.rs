@@ -176,6 +176,34 @@ fn bounded_turns_and_rejection() {{
   assert!(!sim.submit(0));
   assert_eq!(sim.read(0),Some(u32::MAX));
 }}"#).unwrap();
+    if self.amount > 0 {
+      code.push_str(r#"
+#[test]
+fn capacity_then_retry_without_presentation() {
+  let mut sim = Simulation::new(20).unwrap();
+  for (input, expected) in [(129,(10,1,0,0)), (257,(30,0,1,1)), (1,(30,0,1,0))] {
+    assert!(sim.submit(input));
+    while !sim.step() { assert!(sim.read(2).is_none()); }
+    assert_eq!((sim.maximum, sim.present, sim.saved, sim.events), expected);
+    assert_eq!(sim.health, 3);
+  }
+}
+"#);
+    }
+    if mask & 32 != 0 {
+      code.push_str(r#"
+#[test]
+fn closed_and_overflowing_shop_never_charges() {
+  let mut sim = Simulation::new(10).unwrap();
+  for (input, till) in [(32,0), (96,u32::MAX)] {
+    sim.till = till;
+    assert!(sim.submit(input));
+    while !sim.step() { assert!(sim.read(10).is_none()); }
+    assert_eq!((sim.gold, sim.till, sim.durability, sim.count), (2,till,70,0));
+  }
+}
+"#);
+    }
     code
   }
 }

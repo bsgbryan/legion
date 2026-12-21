@@ -5,28 +5,51 @@
 #![no_std]
 #![forbid(unsafe_code)]
 
+// Exclusive destinations stay borrowed until commit or abandonment. This
+// guards local writes, not the caller's queue or concurrent readers.
+#[must_use]
+struct Reserved<'a, const N: usize>([(&'a mut u32, u32); N]);
+
+impl<'a, const N: usize> Reserved<'a, N> {
+  fn prepare(capacity: bool, writes: [(&'a mut u32, u32); N]) -> Option<Self> {
+    capacity.then_some(Self(writes))
+  }
+
+  fn commit(self) {
+    for (slot, value) in self.0 {
+      *slot = value;
+    }
+  }
+}
+
 /// Consume one present, unsaved crystal and raise maximum health by 1..=100.
 /// Reject missing capacity, invalid state or amount, and health overflow.
 #[inline(never)]
 pub fn collect(
   maximum: &mut u32, present: &mut u32, saved: &mut u32, amount: u32, capacity: bool,
 ) -> bool {
-  if !capacity || *present != 1 || *saved != 0 || !(1..=100).contains(&amount) {
+  if *present != 1 || *saved != 0 || !(1..=100).contains(&amount) {
     return false;
   }
   let Some(next) = maximum.checked_add(amount) else { return false };
-  (*maximum, *present, *saved) = (next, 0, 1);
+  let Some(grant) = Reserved::prepare(capacity, [
+    (maximum, next), (present, 0), (saved, 1),
+  ]) else { return false };
+  grant.commit();
   true
 }
 
 /// Spend one key only for a locked door with capacity. Does not move the player.
 #[inline(never)]
 pub fn unlock(keys: &mut u32, locked: &mut u32, capacity: bool) -> bool {
-  if !capacity || *locked != 1 {
+  if *locked != 1 {
     return false;
   }
   let Some(next) = keys.checked_sub(1) else { return false };
-  (*keys, *locked) = (next, 0);
+  let Some(entry) = Reserved::prepare(capacity, [(keys, next), (locked, 0)]) else {
+    return false;
+  };
+  entry.commit();
   true
 }
 
@@ -59,13 +82,16 @@ pub fn drink(until: &mut u32, tick: u32, duration: u32) -> bool {
 pub fn repair(
   gold: &mut u32, till: &mut u32, durability: &mut u32, open: bool, capacity: bool,
 ) -> bool {
-  if !capacity || !open || *durability >= 100 {
+  if !open || *durability >= 100 {
     return false;
   }
   let Some(balance) = gold.checked_sub(1) else { return false };
   let Some(receipts) = till.checked_add(1) else { return false };
   let restored = (*durability + 10).min(100);
-  (*gold, *till, *durability) = (balance, receipts, restored);
+  let Some(trade) = Reserved::prepare(capacity, [
+    (gold, balance), (till, receipts), (durability, restored),
+  ]) else { return false };
+  trade.commit();
   true
 }
 
@@ -79,6 +105,33 @@ pub fn speed(base: u32, until: u32, tick: u32) -> Option<u32> {
 #[cfg(test)]
 mod tests {
   use super::*;
+
+  #[test]
+  fn abandoned_preparation_has_no_effect() {
+    let (mut a, mut b) = (1, 2);
+    {
+      let _pending = Reserved::prepare(true, [(&mut a, 0), (&mut b, 3)]).unwrap();
+    }
+    assert_eq!((a, b), (1, 2));
+  }
+
+  #[test]
+  fn sustained_exhaustion_and_retry() {
+    const ROUNDS: u32 = 100_000;
+    let (mut hp, mut keys, mut gold, mut till) = (0, ROUNDS, ROUNDS, 0);
+    for i in 0..ROUNDS {
+      let (mut present, mut saved, mut locked, mut gear) = (1, 0, 1, i % 100);
+      for capacity in [false, false, true] {
+        assert_eq!(collect(&mut hp, &mut present, &mut saved, 1, capacity), capacity);
+        assert_eq!(unlock(&mut keys, &mut locked, capacity), capacity);
+        assert_eq!(repair(&mut gold, &mut till, &mut gear, true, capacity), capacity);
+        let done = i + u32::from(capacity);
+        assert_eq!((hp, keys, gold, till), (done, ROUNDS - done, ROUNDS - done, done));
+        let expected = if capacity { (0, 1, 0, (i % 100 + 10).min(100)) } else { (1, 0, 1, i % 100) };
+        assert_eq!((present, saved, locked, gear), expected);
+      }
+    }
+  }
 
   #[test]
   fn crystal_is_exact_and_persistent() {
