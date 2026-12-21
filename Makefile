@@ -3,9 +3,9 @@ strict := -D warnings -D missing_docs
 host := $(strict) -D linker-messages
 wasm := wasm32-unknown-unknown
 arm := aarch64-unknown-none-softfloat
-.PHONY: test test_licensing test_unit test_targets test_conformance test_composition test_discovery test_manifest test_protocol test_authoring
+.PHONY: test test_licensing test_unit test_targets test_conformance test_composition test_discovery test_manifest test_protocol test_authoring test_specialization
 
-test: test_licensing test_unit test_targets test_conformance test_composition test_discovery test_manifest test_protocol test_authoring
+test: test_licensing test_unit test_targets test_conformance test_composition test_discovery test_manifest test_protocol test_authoring test_specialization
 
 test_licensing:
 	python3 -B tests/audit.py -v
@@ -66,3 +66,9 @@ test_authoring: test_composition
 	rustc --edition=2024 $(strict) --target $(wasm) -O -C panic=abort --crate-type rlib --crate-name legion_authoring crates/authoring/src/lib.rs --extern legion_composition=target/authoring-wasm/liblegion_composition.rlib -o target/authoring-wasm/liblegion_authoring.rlib
 	rustc --edition=2024 $(strict) --target $(wasm) --crate-type cdylib -O -C panic=abort -C strip=symbols tests/authoring.rs --extern legion_authoring=target/authoring-wasm/liblegion_authoring.rlib -L dependency=target/authoring-wasm -o target/authoring.wasm
 	bun tests/authoring.ts
+
+test_specialization:
+	RUSTFLAGS="$(strict)" cargo clippy --locked --release -p legion-gameplay --target $(arm) --target $(wasm)
+	RUSTFLAGS="$(host)" cargo run --locked -p legion-compiler --example specialize
+	python3 -B tests/specialization.py
+	bun tests/specialization.ts
