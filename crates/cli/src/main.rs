@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Local Unix adapter. Only a trusted terminal, never transport input, can approve.
+mod json;
+mod local;
 mod transaction;
 use legion_authoring::{
   Diagnostic, Files, Result, decisions::Intent, policy::Policy, project::with_village, proposal::Edit,
@@ -59,27 +61,61 @@ fn apply(root: &Path, intent: Intent, edits: Vec<Edit>) -> Result<()> {
     )
   })
 }
-fn run() -> Result<()> {
-  let args: Vec<_> = std::env::args().skip(1).collect();
-  let [command, dir] = args.as_slice() else {
-    return Err("usage: legion recover|update-lock ROOT".into());
+fn run(args: &[String], structured: bool) -> Result<()> {
+  let [cmd, dir, params @ ..] = args else {
+    return Err("usage: legion [--json] OP ROOT [key=value ...]".into());
   };
   let root = Path::new(dir);
-  match command.as_str() {
-    "recover" if confirm(root, "Recover the pending local project transaction") => {
-      Ok(transaction::recover(root)?)
+  let mut fields = legion_authoring::Row::new();
+  for arg in params {
+    let (key, value) = arg.split_once('=').ok_or("expected key=value")?;
+    if fields.insert(key.into(), value.into()).is_some() {
+      return Err("duplicate argument".into());
     }
-    "update-lock" => apply(
-      root,
-      Intent { requirements: vec!["Update approved local pins".into()], ..Default::default() },
-      vec![Edit::UpdateLock],
-    ),
-    _ => Err("unknown or unapproved operation".into()),
   }
+  let rows = match cmd.as_str() {
+    "recover" if fields.is_empty() => {
+      if !confirm(root, "Recover pending local project transaction") {
+        return Err("recovery denied".into());
+      }
+      transaction::recover(root)?;
+      vec![]
+    }
+    "change.apply" => {
+      let (intent, edits) = local::edits(&fields)?;
+      apply(root, intent, edits)?;
+      vec![]
+    }
+    op => local::Session::default().dispatch(root, op, &fields)?,
+  };
+  let output = local::render(&rows);
+  if output.len() > legion_authoring::RESPONSE_LIMIT {
+    return Err("response limit".into());
+  }
+  if structured {
+    println!("{output}");
+  } else {
+    for row in rows {
+      for (k, v) in row {
+        println!("{k}: {v:?}");
+      }
+      println!();
+    }
+  }
+  Ok(())
 }
 fn main() {
-  if let Err(d) = run() {
-    eprintln!("{}: {:?} {:?}", d.code, d.message, d.subject);
+  let mut args: Vec<_> = std::env::args().skip(1).collect();
+  let structured = args.first().is_some_and(|s| s == "--json");
+  if structured {
+    args.remove(0);
+  }
+  if let Err(d) = run(&args, structured) {
+    if structured {
+      println!("{}", local::failure(&d));
+    } else {
+      eprintln!("{}: {:?} {:?}", d.code, d.message, d.subject);
+    }
     std::process::exit(1);
   }
 }
