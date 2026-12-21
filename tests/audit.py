@@ -2,11 +2,11 @@
 """Check the reviewed file set, origin notices and dependency-free workspace."""
 import hashlib
 import json
-from pathlib import Path
 import subprocess
 import time
 import tomllib
 import unittest
+from pathlib import Path
 
 DUAL = 'MIT OR Apache-2.0'
 INDEX = 'LICENSES/inventory.tsv'
