@@ -77,7 +77,7 @@ def audit(files, rows):
         manifest = {'package': {'name': name, 'license': DUAL, 'publish': False,
                                 'version': {'workspace': True}, 'edition': {'workspace': True}},
                     **targets.get(path, {})}
-        record = {'name': name, 'version': VERSION}
+        record: dict[str, str | list[str]] = {'name': name, 'version': VERSION}
         if name in EDGES:
             dep = EDGES[name]
             manifest['dependencies'] = {dep: {'path': '../' + Path(PACKAGES[dep]).parent.name}}

@@ -17,6 +17,7 @@ crates/authoring/Cargo.toml	authoring	metadata	-
 crates/authoring/src/decisions.rs	authoring	MIT OR Apache-2.0	-
 crates/authoring/src/lib.rs	authoring	MIT OR Apache-2.0	-
 crates/authoring/src/project.rs	authoring	MIT OR Apache-2.0	-
+crates/authoring/src/proposal.rs	authoring	MIT OR Apache-2.0	-
 crates/cli/Cargo.toml	authoring	metadata	-
 crates/cli/src/main.rs	authoring	MIT OR Apache-2.0	-
 crates/composition/Cargo.toml	composition	metadata	-
