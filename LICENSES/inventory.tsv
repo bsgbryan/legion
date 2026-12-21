@@ -21,6 +21,7 @@ crates/composition/src/game.rs	composition	MIT OR Apache-2.0	-
 crates/composition/src/identity.rs	composition	MIT OR Apache-2.0	-
 crates/composition/src/lib.rs	composition	MIT OR Apache-2.0	-
 crates/composition/src/locking.rs	composition	MIT OR Apache-2.0	-
+crates/composition/src/manifest.rs	composition	MIT OR Apache-2.0	-
 crates/composition/src/resolve.rs	composition	MIT OR Apache-2.0	-
 crates/composition/src/source.rs	composition	MIT OR Apache-2.0	-
 crates/composition/src/validate.rs	composition	MIT OR Apache-2.0	-

@@ -7,6 +7,7 @@ pub mod catalog;
 pub mod game;
 pub mod identity;
 pub mod locking;
+pub mod manifest;
 pub mod source;
 mod validate;
 pub use validate::*;
