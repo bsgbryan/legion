@@ -21,6 +21,7 @@ crates/authoring/src/project.rs	authoring	MIT OR Apache-2.0	-
 crates/authoring/src/proposal.rs	authoring	MIT OR Apache-2.0	-
 crates/cli/Cargo.toml	authoring	metadata	-
 crates/cli/src/main.rs	authoring	MIT OR Apache-2.0	-
+crates/cli/src/transaction.rs	authoring	MIT OR Apache-2.0	-
 crates/composition/Cargo.toml	composition	metadata	-
 crates/composition/examples/build_game.rs	composition	MIT OR Apache-2.0	-
 crates/composition/examples/discovery.rs	composition	MIT OR Apache-2.0	-
