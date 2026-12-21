@@ -3,6 +3,8 @@
 //! In-memory Composition contracts. Names borrow authoring text; collections
 //! belong to the build host. No callbacks, executable scripts or wire format.
 
+mod validate;
+pub use validate::*;
 mod resolve;
 pub use resolve::*;
 

@@ -16,6 +16,8 @@ The [Composition crate](crates/composition/src/lib.rs) describes intent, typed p
 
 Use `resolve` with a set of definitions, named variants and one root `Instance`. A variant configures a definition; each use may override parameters locally. Bind child roles to parent roles and forward parameters explicitly. The result is a tree of independent occurrences with resolved values and participant names. Only reachable definitions expand. The resolver rejects cycles, more than 32 levels or more than 256 occurrences before returning a result.
 
+`validate` resolves the selected instance, checks component and resource providers, declared action-group support, events, predicates, total cost and explicit ordering. `after` orders whole siblings, including nested rules. A stable tie-break applies only to independent work; conflicts need a dependency path. `Plan` reports one deterministic order, the resolved tree and summed declared costs, not executable code. Diagnostics identify the occurrence, reason and subject. Policy declarations do not prove atomic execution, safety, timing or authority.
+
 ## Portable core
 
 **What works today:** a small, single-owner Rust entity-component system (ECS) extracted from HOS. The `bsgbryan-legion` package exports the `legion` crate. It is unrelated to the existing crates.io package named `legion`.
