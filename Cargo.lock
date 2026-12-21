@@ -18,6 +18,7 @@ name = "legion-cli"
 version = "0.6.0"
 dependencies = [
  "legion-authoring",
+ "legion-compiler",
 ]
 
 [[package]]

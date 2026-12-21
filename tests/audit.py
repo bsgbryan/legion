@@ -23,8 +23,11 @@ PACKAGES = {
     'legion-compiler': 'crates/compiler/Cargo.toml',
     'legion-gameplay': 'crates/gameplay/Cargo.toml',
 }
-EDGES = {'legion-authoring': 'legion-composition', 'legion-cli': 'legion-authoring',
-         'legion-compiler': 'legion-authoring'}
+EDGES = {
+    'legion-authoring': ('legion-composition',),
+    'legion-cli': ('legion-authoring', 'legion-compiler'),
+    'legion-compiler': ('legion-authoring',),
+}
 
 
 def entries(text):
@@ -84,10 +87,11 @@ def audit(files, rows):
                                 'version': {'workspace': True}, 'edition': {'workspace': True}},
                     **targets.get(path, {})}
         record: dict[str, str | list[str]] = {'name': name, 'version': VERSION}
-        if name in EDGES:
-            dep = EDGES[name]
-            manifest['dependencies'] = {dep: {'path': '../' + Path(PACKAGES[dep]).parent.name}}
-            record['dependencies'] = [dep]
+        if deps := EDGES.get(name):
+            manifest['dependencies'] = {
+                dep: {'path': '../' + Path(PACKAGES[dep]).parent.name} for dep in deps
+            }
+            record['dependencies'] = sorted(deps)
         check_toml(files, path, manifest)
         locked.append(record)
     check_toml(files, 'Cargo.lock', {'version': 4, 'package': locked})
@@ -130,9 +134,14 @@ class Review(unittest.TestCase):
                 audit({**self.files, base + name: b''}, self.rows)
         self.assertEqual(self.rows[base + 'Game.lock'], ('metadata', '-'))
 
-    def test_resolved_dependencies(self):
-        graph = json.loads(subprocess.check_output(
+    def metadata(self):
+        return json.loads(subprocess.check_output(
             ['cargo', 'metadata', '--offline', '--locked', '--format-version', '1'], timeout=10))
+
+    def test_resolved_dependencies(self):
+        self.check_graph(self.metadata())
+
+    def check_graph(self, graph):
         self.assertCountEqual([p['name'] for p in graph['packages']], PACKAGES.keys())
         ids = {p['name']: p['id'] for p in graph['packages']}
         self.assertEqual(len(set(ids.values())), len(PACKAGES))
@@ -142,24 +151,55 @@ class Review(unittest.TestCase):
         by_id = {node['id']: node for node in nodes}
         for package in graph['packages']:
             name = package['name']
-            with self.subTest(package=name):
-                self.assertEqual(package['version'], VERSION)
-                self.assertIsNone(package['source'])
-                self.assertEqual(package['manifest_path'], str(Path(PACKAGES[name]).resolve()))
-                dep = EDGES.get(name)
-                self.assertEqual([d['name'] for d in package['dependencies']], [dep] if dep else [])
-                node = by_id[ids[name]]
-                self.assertEqual(node['dependencies'], [ids[dep]] if dep else [])
-                if not dep:
-                    self.assertEqual(node['deps'], [])
-                    continue
-                declared = package['dependencies'][0]
+            self.assertEqual(package['version'], VERSION, name)
+            self.assertIsNone(package['source'], name)
+            self.assertEqual(package['manifest_path'], str(Path(PACKAGES[name]).resolve()))
+            deps = EDGES.get(name, ())
+            self.assertCountEqual([d['name'] for d in package['dependencies']], deps, name)
+            for declared in package['dependencies']:
+                dep = declared['name']
                 self.assertEqual(declared['path'], str(Path(PACKAGES[dep]).resolve().parent))
                 for key in ('source', 'registry', 'kind', 'target', 'rename'):
                     self.assertIsNone(declared[key], key)
                 self.assertIs(declared['optional'], False)
-                self.assertEqual(node['deps'], [{'name': dep.replace('-', '_'), 'pkg': ids[dep],
-                                                 'dep_kinds': [{'kind': None, 'target': None}]}])
+                self.assertIs(declared['uses_default_features'], True)
+                self.assertEqual(declared['features'], [])
+                self.assertEqual(declared['req'], '*')
+            node = by_id[ids[name]]
+            self.assertCountEqual(node['dependencies'], [ids[dep] for dep in deps], name)
+            self.assertCountEqual(node['deps'], [
+                {'name': dep.replace('-', '_'), 'pkg': ids[dep],
+                 'dep_kinds': [{'kind': None, 'target': None}]} for dep in deps
+            ], name)
+
+    def test_graph_changes(self):
+        graph = self.metadata()
+        self.check_graph(graph)
+        cli = next(p for p in graph['packages'] if p['name'] == 'legion-cli')
+        node = next(n for n in graph['resolve']['nodes'] if n['id'] == cli['id'])
+        for edges in (cli['dependencies'], node['dependencies'], node['deps']):
+            edges.reverse()
+            self.check_graph(graph)
+            original = edges.copy()
+            for bad in (original[:1], original * 2, [original[0]] * 2):
+                with self.subTest(edges=bad), self.assertRaises(AssertionError):
+                    edges[:] = bad
+                    self.check_graph(graph)
+            edges[:] = original
+        compiler = next(d for d in cli['dependencies'] if d['name'] == 'legion-compiler')
+        resolved = next(d for d in node['deps'] if d['name'] == 'legion_compiler')
+        for edge, key, bad in [
+            (compiler, 'path', str(Path(AUTHORING).resolve().parent)),
+            (compiler, 'optional', True), (compiler, 'rename', 'other'),
+            (compiler, 'kind', 'build'), (compiler, 'features', ['other']),
+            (resolved, 'pkg', cli['id']), (resolved, 'name', 'other'),
+            (resolved, 'dep_kinds', [{'kind': 'dev', 'target': None}]),
+        ]:
+            original = edge[key]
+            edge[key] = bad
+            with self.subTest(key=key), self.assertRaises(AssertionError):
+                self.check_graph(graph)
+            edge[key] = original
 
     def test_authoring_inventory(self):
         for path in (AUTHORING, CLI):
@@ -194,6 +234,12 @@ class Review(unittest.TestCase):
             (AUTHORING, b'../composition', b'../core'),
             (AUTHORING, b'path = "../composition"', b'version = "0.6.0"'),
             (CLI, b'../authoring', b'../other/authoring'),
+            (CLI, b'legion-compiler = { path = "../compiler" }', b''),
+            (CLI, b'../compiler', b'../gameplay'),
+            (CLI, b'path = "../compiler"', b'version = "0.6.0"'),
+            (PACKAGES['legion-compiler'], b'../authoring', b'../cli'),
+            ('Cargo.lock', b'"legion-compiler",', b''),
+            ('Cargo.lock', b'"legion-compiler",', b'"legion-authoring",'),
             (CLI, b'[dependencies]', b'[dependencies]\nlegion-composition={path="../composition"}'),
             (CLI, b'src/main.rs', b'src/other.rs'),
             ('Cargo.lock', b'0.6.0', b'0.4.0'),

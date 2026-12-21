@@ -292,3 +292,5 @@ fn storage_by_selected_role() {
 
 mod emit;
 mod content;
+mod artifact;
+pub use artifact::report;

@@ -70,6 +70,12 @@ pub(crate) const TOOLS: &[(&str, &str, &[&str])] = &[
   ("manifest.build", "Build the accepted LG26 manifest in memory and return hex", &[]),
   ("manifest.verify", "Check submitted hex bytes against a fresh accepted build", &["hex"]),
   ("target.assess", "Inspect a checked native or wasm plan", &["target"]),
+  ("build.plan", "List selected implementations by instance", &[]),
+  ("build.estimate", "Estimate simulation and state bytes, rules and packages", &[]),
+  ("build.explain", "Explain the selected implementation for one instance ID", &["id"]),
+  ("build.compare", "Compare a crystal amount (decimal 1..100) without applying it", &["amount"]),
+  ("artifact.inspect", "Return the generated simulation Rust source in memory", &[]),
+  ("artifact.verify", "Compare exact Rust source text without reading a path or executing it", &["rust"]),
 ];
 fn required<'a>(a: &'a Row, k: &str) -> Result<&'a str> {
   a.get(k)
@@ -330,6 +336,17 @@ impl Session {
       );
     }
     let files = snapshot(root)?;
+    if matches!(
+      op,
+      "build.plan"
+        | "build.estimate"
+        | "build.explain"
+        | "build.compare"
+        | "artifact.inspect"
+        | "artifact.verify"
+    ) {
+      return legion_compiler::report(&files, op, a);
+    }
     project::with_village(|profile| match op {
       "catalog.search" => {
         let rows = profile.catalog(|c| {
