@@ -3,9 +3,9 @@ strict := -D warnings -D missing_docs
 host := $(strict) -D linker-messages
 wasm := wasm32-unknown-unknown
 arm := aarch64-unknown-none-softfloat
-.PHONY: test test_licensing test_unit test_targets test_conformance test_composition test_discovery test_manifest test_protocol
+.PHONY: test test_licensing test_unit test_targets test_conformance test_composition test_discovery test_manifest test_protocol test_authoring
 
-test: test_licensing test_unit test_targets test_conformance test_composition test_discovery test_manifest test_protocol
+test: test_licensing test_unit test_targets test_conformance test_composition test_discovery test_manifest test_protocol test_authoring
 
 test_licensing:
 	python3 -B tests/audit.py -v
@@ -55,3 +55,14 @@ test_manifest: test_composition
 test_protocol:
 	RUSTFLAGS="$(host)" cargo build --locked -p legion-cli
 	python3 -B tests/authoring.py -v
+
+test_authoring: test_composition
+	mkdir -p target/authoring-native target/authoring-wasm
+	ln -sf ../libcomposition.rlib target/authoring-native/liblegion_composition.rlib
+	ln -sf ../libcomposition_wasm.rlib target/authoring-wasm/liblegion_composition.rlib
+	rustc --edition=2024 $(host) -O --crate-type rlib --crate-name legion_authoring crates/authoring/src/lib.rs -L dependency=target/authoring-native --extern legion_composition=target/authoring-native/liblegion_composition.rlib -o target/authoring-native/liblegion_authoring.rlib
+	rustc --edition=2024 $(host) -O tests/authoring.rs --extern legion_authoring=target/authoring-native/liblegion_authoring.rlib -L dependency=target/authoring-native -o target/authoring_probe
+	target/authoring_probe > target/authoring.txt
+	rustc --edition=2024 $(strict) --target $(wasm) -O -C panic=abort --crate-type rlib --crate-name legion_authoring crates/authoring/src/lib.rs --extern legion_composition=target/authoring-wasm/liblegion_composition.rlib -o target/authoring-wasm/liblegion_authoring.rlib
+	rustc --edition=2024 $(strict) --target $(wasm) --crate-type cdylib -O -C panic=abort -C strip=symbols tests/authoring.rs --extern legion_authoring=target/authoring-wasm/liblegion_authoring.rlib -L dependency=target/authoring-wasm -o target/authoring.wasm
+	bun tests/authoring.ts

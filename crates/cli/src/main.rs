@@ -3,30 +3,18 @@
 mod json;
 mod local;
 mod mcp;
-use local::TOOLS;
 mod transaction;
+use local::TOOLS;
 use legion_authoring::{
-  Diagnostic, Files, Result, decisions::Intent, policy::Policy, project::with_village, proposal::Edit,
+  Diagnostic, Result, decisions::Intent, policy::Policy, project::with_village, proposal::Edit,
 };
 use std::{
   io::{BufRead, IsTerminal, Write},
   path::Path,
 };
 
-fn snapshot(root: &Path) -> Result<Files> {
-  let mut files = Files::new();
-  for name in ["Game.legion", "scene.legion", "Game.lock"] {
-    files.insert(name.into(), transaction::read(root, name)?);
-  }
-  match std::fs::symlink_metadata(root.join("Decisions.lap")) {
-    Ok(_) => {
-      files.insert("Decisions.lap".into(), transaction::read(root, "Decisions.lap")?);
-    }
-    Err(e) if e.kind() == std::io::ErrorKind::NotFound => (),
-    Err(_) => return Err("cannot inspect decisions".into()),
-  }
-  Ok(files)
-}
+use transaction::snapshot;
+
 fn confirm(root: &Path, review: &str) -> bool {
   let Ok(mut tty) = std::fs::OpenOptions::new().read(true).write(true).open("/dev/tty") else {
     return false;

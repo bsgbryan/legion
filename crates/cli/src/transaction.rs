@@ -71,12 +71,23 @@ fn load(path: &Path, limit: usize) -> Outcome<(String, Metadata)> {
   Ok((text, meta))
 }
 
-/// Read one bounded UTF-8 project input, never through an unfinished transaction.
-pub(crate) fn read(root: &Path, name: &str) -> Outcome<String> {
-  if !NAMES.contains(&name) { return Err("unauthorized file"); }
+/// Hold the cooperating writer lock across all slots, including the absence of history.
+pub(crate) fn snapshot(root: &Path) -> Outcome<Files> {
   let _guard = lock(root)?;
   clean(root)?;
-  load(&root.join(name), LIMIT).map(|pair| pair.0)
+  let mut files = Files::new();
+  for name in NAMES {
+    let path = root.join(name);
+    if name == "Decisions.lap" && inspect(&path)?.is_none() { continue; }
+    files.insert(name.into(), load(&path, LIMIT)?.0);
+  }
+  Ok(files)
+}
+
+#[cfg(test)]
+fn read(root: &Path, name: &str) -> Outcome<String> {
+  if !NAMES.contains(&name) { return Err("unauthorized file"); }
+  snapshot(root)?.remove(name).ok_or("missing file")
 }
 
 fn create(path: &Path, text: &str, mode: u32) -> Outcome<Metadata> {
@@ -444,6 +455,7 @@ mod tests {
       let mut next = current.clone();
       next.insert(NAMES[0].into(), i.to_string());
       apply(root, &current, &next).unwrap();
+      assert_eq!(snapshot(root).unwrap(), next);
       current = next;
     }
     assert_eq!(regular(&unchanged).unwrap().ino(), inode);

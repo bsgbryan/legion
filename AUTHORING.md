@@ -1,0 +1,66 @@
+# Author a change without giving an agent write access
+
+> Make the village crystal worth twenty points of maximum health. Leave current health alone.
+
+At 3/10 the expected result is **3/30**, not 23/30. An external agent can turn that request into a typed proposal. Legion checks the configuration, not the meaning of English or the execution of a future pickup system. The same tools work without an agent.
+
+## Try a read-only review
+
+From the Legion workspace on Unix:
+
+```sh
+cargo build --locked -p legion-cli
+target/debug/legion project.inspect crates/composition/examples/village
+target/debug/legion catalog.consumers crates/composition/examples/village id=00000000000000000000000000000011
+target/debug/legion --json change.propose crates/composition/examples/village \
+  'intent=Increase maximum health only' file=Game.legion \
+  'section=variant red_crystal' key=value.amount value=20
+```
+
+Look for one occurrence ending in `21`, an unchanged lock and this single hunk at line 11:
+
+```diff
+-value.amount = 10 # Maximum health only; do not heal.
++value.amount = 20 # Maximum health only; do not heal.
+```
+
+The selected packages did not change. The five occurrences still declare 56 bytes and 11 work units; their four packages declare 256 code bytes. These are contract estimates, not binary measurements. A third independent gate costs another 8 bytes and 2 work units without another code package. Renaming the crystal alias preserves its durable ID. Asking for permanent haste leaves an unmet effect: a timed refresh is not permanent.
+
+## Decide before publishing
+
+Record what was requested, which conventions and defaults were used, and what is still a question or assumption. Unresolved intent can be previewed but not validated for approval. Use [Decisions.lap](PROTOCOL.md#decision-history) for accepted constraints, not conversations. A conflicting change needs a matching supersession in the same candidate. A manual edit invalidates an outstanding review, even if it only edits a comment.
+
+To experiment without editing the tracked fixture, create a fresh directory with `mkdir -p target && mkdir target/village-review`. Only after that succeeds, copy `Game.legion`, `scene.legion` and `Game.lock` from `crates/composition/examples/village` into it. Then run:
+
+```sh
+target/debug/legion change.apply target/village-review \
+  'intent=Increase maximum health only' file=Game.legion \
+  'section=variant red_crystal' key=value.amount value=20
+```
+
+This **rebuilds** a candidate; it does not redeem an MCP identifier. Review the actual directory, intent, diff, affected consumers and plans. Only type `APPLY` at the controlling terminal if this exact operation is right. A pipe is not confirmation. Keep the terminal and write-capable commands outside agent control: this is a human review workflow, not authentication against software with your OS privileges.
+
+Use a trusted, stable local Unix directory with cooperating writers, advisory locks, atomic rename and directory sync. A snapshot holds one directory lock. Publication reacquires it and compares the complete read set before replacing changed files. If interrupted, stop other writers, preserve the directory and inspect `.legion-transaction`. Run `target/debug/legion recover target/village-review` and review the terminal prompt. Recovery can itself be restarted. On conflicts preserve the files and investigate rather than deleting the journal. Checksums do not authenticate files. Noncooperating readers may see intermediate states; real power-loss durability is unverified.
+
+## Optional Zed connection
+
+Example only, **not installed**. Build the binary first. Substitute trusted absolute paths in [Zed’s MCP settings](https://zed.dev/docs/ai/mcp) only after separate consent:
+
+```json
+{
+  "context_servers": {
+    "legion": {
+      "command": "/absolute/path/to/legion/target/debug/legion",
+      "args": ["mcp", "/absolute/path/to/village-review"]
+    }
+  }
+}
+```
+
+The local server does not contact a model. An editor may forward returned project data to its configured provider; decide what it may see first. The server cannot apply changes or recover transactions. Disable unrelated shell and file tools if the agent must not write. Restarting loses cursors and proposals, not accepted files.
+
+## Scope and verification
+
+The CLI currently binds only the compiled village profile. Rust hosts supply their own reviewed `Profile`, permissions, evidence, policy and callbacks. The only hosted package edges are `legion-cli` → `legion-authoring` → `legion-composition`; the portable core remains independent. No plugin loading, autonomous Rust generation, persistent proposal store, first-party model, game compiler or host SDK is included. [LAP v1](PROTOCOL.md) is for development. [LG26](FORMAT.md) describes requirements, not the future gameplay ABI.
+
+`make test_protocol` drives disposable projects through the real binary. `make test_authoring` compares native and Wasm review results with independent expectations. On macOS arm64, rustc 1.100.0-nightly c656540d6, optimized, Bun 1.4.5: 128 native cycles took 99.2 ms in one run (three-second regression budget); 145 observations agreed. The stripped Wasm test fixture was 464,538 bytes (under 640 KiB), with no imports and one function export. These are tooling measurements, not Pi or game performance. Run `make test` for the full gates.

@@ -10,6 +10,12 @@ The goal: **one set of game rules, two ways to play.** Native Rust on [HOS](http
 
 [Follow the crystal from idea to tests →](https://github.com/bsgbryan/legion/wiki/Compositions)
 
+## 0.5.0 · Give the crystal a raise
+
+Ask for twenty points instead of ten. An external agent can now find the crystal’s consumers, propose the one-line edit and show why the lock stays put. Ask for permanent haste and see what the timed potion **cannot** do. The tools can show you a change, but they cannot approve it for you.
+
+[Try the village review](AUTHORING.md) with the Unix CLI or an optional local MCP client. The [Legion Authoring Protocol](PROTOCOL.md) shares deterministic Rust checks across both. The first profile is the village, not a general game compiler. Run `make test_protocol` and `make test_authoring` for black-box and native/Wasm checks.
+
 ## 0.4.0 · Reproducible game requirements
 
 Change the [village crystal](crates/composition/examples/village/Game.legion) from ten points to twelve. Its [instances](crates/composition/examples/village/scene.legion) still refer to the same variant. Its [dependency lock](crates/composition/examples/village/Game.lock) does not change. The gameplay manifest does.
@@ -42,7 +48,7 @@ Use `resolve` with a set of definitions, named variants and one root `Instance`.
 
 `validate` resolves the selected instance, checks component and resource providers, declared action-group support, events, predicates, total cost and explicit ordering. `after` orders whole siblings, including nested rules. A stable tie-break applies only to independent work; conflicts need a dependency path. `Plan` reports one deterministic order, the resolved tree and summed declared costs, not executable code. Diagnostics identify the occurrence, reason and subject. Policy declarations do not prove atomic execution, safety, timing or authority.
 
-Both workspace packages are now at 0.4.0. The ECS implementation is unchanged; HOS still pins the 0.1.0 core. See the [contract guide](https://github.com/bsgbryan/legion/wiki/Composition-contracts) for the boundary between a plan and executable behavior.
+All four workspace packages are at 0.5.0. The ECS implementation is unchanged; HOS still pins the 0.1.0 core. See the [contract guide](https://github.com/bsgbryan/legion/wiki/Composition-contracts) for the boundary between a plan and executable behavior.
 
 `Environment` supplies the incoming events, predicates, available state, budgets and supported groups. A group must match both the ordered action names and the failure mode: supporting two operations separately does not guarantee an atomic pair. Outputs do not implicitly trigger same-tick work. Optional presentation cannot write authoritative state or emit gameplay events. Validation allows at most 256 sibling rules and parts combined; byte and work limits are inclusive and default to zero.
 
@@ -58,7 +64,7 @@ Configure a `World` with borrowed `Store`s, register typed queries and systems, 
 
 Limits per world: 128 live entities, eight component types, eight systems, 16 deferred commands. Each turn visits at most eight candidate rows of one system or eight deferred operations. User callbacks must themselves be bounded. No heap, OS scheduler, hardware calls or built-in clock. Do not serialize boot-local handles. The host is responsible for deterministic input order; arbitrary Rust callbacks are not automatically deterministic.
 
-HOS consumes native Rust. The browser Wasm artifact here is a **test fixture**, not a production game SDK. AI authoring, the specialized compiler and Frea integration are planned, not shipped. See the [architecture wiki](https://github.com/bsgbryan/legion/wiki).
+HOS consumes native Rust. The browser Wasm artifact here is a **test fixture**, not a production game SDK. A first-party AI interface, the specialized compiler and Frea integration are planned, not shipped. See the [architecture wiki](https://github.com/bsgbryan/legion/wiki).
 
 ## Validation
 
