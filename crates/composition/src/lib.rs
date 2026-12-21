@@ -10,6 +10,7 @@ pub mod identity;
 pub mod locking;
 pub mod manifest;
 pub mod source;
+pub mod targets;
 mod validate;
 pub use validate::*;
 mod resolve;
