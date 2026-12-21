@@ -5,6 +5,7 @@
 
 pub mod catalog;
 pub mod identity;
+pub mod locking;
 pub mod source;
 mod validate;
 pub use validate::*;
