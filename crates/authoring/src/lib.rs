@@ -91,3 +91,4 @@ fn cursor_never_crosses_views() {
 }
 
 pub mod project;
+pub mod decisions;

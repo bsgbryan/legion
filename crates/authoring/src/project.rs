@@ -92,6 +92,9 @@ impl Profile<'_> {
   }
   /// Validate the actual combined game, not just independently viable candidates.
   pub fn inspect(&self, files: &Files) -> Result<Inspection> {
+    if let Some(text) = files.get("Decisions.lap") {
+      crate::decisions::check(text, files).map_err(|reason| Diagnostic::new("decision.conflict",reason,"Decisions.lap"))?;
+    }
     let project = sources(files)?;
     let contracts: Vec<_> = self
       .bindings
