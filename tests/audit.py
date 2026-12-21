@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT OR Apache-2.0
-"""Check the reviewed file set, origin notices and dependency-free workspace."""
+"""Check the reviewed file set, origin notices and local-only workspace graph."""
 import hashlib
 import json
 import subprocess
@@ -12,6 +12,16 @@ DUAL = 'MIT OR Apache-2.0'
 INDEX = 'LICENSES/inventory.tsv'
 CORE = 'crates/core/Cargo.toml'
 TOOLS = 'crates/composition/Cargo.toml'
+AUTHORING = 'crates/authoring/Cargo.toml'
+CLI = 'crates/cli/Cargo.toml'
+VERSION = '0.5.0'
+PACKAGES = {
+    'bsgbryan-legion': CORE,
+    'legion-composition': TOOLS,
+    'legion-authoring': AUTHORING,
+    'legion-cli': CLI,
+}
+EDGES = {'legion-authoring': 'legion-composition', 'legion-cli': 'legion-authoring'}
 
 
 def entries(text):
@@ -21,8 +31,10 @@ def entries(text):
     rows = {}
     for line in lines:
         path, group, kind, digest = line.split('\t')
-        if path in rows or group not in {'foundation', 'core', 'composition', 'validation'}:
+        if path in rows or group not in {'foundation', 'core', 'composition', 'authoring', 'validation'}:
             raise ValueError('duplicate or unknown group')
+        if path.startswith(('crates/authoring/', 'crates/cli/')) and group != 'authoring':
+            raise ValueError('authoring group: ' + path)
         rows[path] = (kind, digest)
     return rows
 
@@ -43,25 +55,46 @@ def audit(files, rows):
                 raise ValueError('source grant: ' + path)
             credits = [s for s in text.splitlines() if s.startswith(('// Adapted', '// Copyright', '# Copyright'))]
             actual = hashlib.sha256('\n'.join(credits).encode()).hexdigest() if credits else '-'
-        elif path in (INDEX, '.gitignore', 'Cargo.lock', 'Cargo.toml', CORE, TOOLS,
+        elif path in (INDEX, '.gitignore', 'Cargo.lock', 'Cargo.toml', *PACKAGES.values(),
                       'crates/composition/examples/village/Game.lock') or path.endswith('.md'):
             expected, actual = 'document' if path.endswith('.md') else 'metadata', '-'
         else:
             raise ValueError('unknown file: ' + path)
         if (kind, digest) != (expected, actual):
             raise ValueError('notice or terms drift: ' + path)
-    root = tomllib.loads(files['Cargo.toml'].decode())['workspace']
-    packages = [(CORE, 'bsgbryan-legion', 'legion'), (TOOLS, 'legion-composition', 'legion_composition')]
-    lock = tomllib.loads(files['Cargo.lock'].decode())
-    if (root['members'] != ['crates/core', 'crates/composition'] or 'dependencies' in root
-            or lock['package'] != [{'name': name, 'version': root['package']['version']} for _, name, _ in packages]):
-        raise ValueError('package boundary')
-    for path, name, lib in packages:
-        manifest = tomllib.loads(files[path].decode())
-        if manifest != {'package': {'name': name, 'license': DUAL, 'publish': False,
-                                   'version': {'workspace': True}, 'edition': {'workspace': True}},
-                        'lib': {'name': lib}}:
-            raise ValueError('package boundary')
+    check_toml(files, 'Cargo.toml', {
+        'workspace': {'resolver': '3', 'members': [str(Path(p).parent) for p in PACKAGES.values()],
+                      'package': {'version': VERSION, 'edition': '2024'}},
+        'profile': {'release': {'lto': True, 'codegen-units': 1, 'panic': 'abort'}},
+    })
+    targets = {
+        CORE: {'lib': {'name': 'legion'}},
+        TOOLS: {'lib': {'name': 'legion_composition'}},
+        CLI: {'bin': [{'name': 'legion', 'path': 'src/main.rs'}]},
+    }
+    locked = []
+    for name, path in sorted(PACKAGES.items()):
+        manifest = {'package': {'name': name, 'license': DUAL, 'publish': False,
+                                'version': {'workspace': True}, 'edition': {'workspace': True}},
+                    **targets.get(path, {})}
+        record = {'name': name, 'version': VERSION}
+        if name in EDGES:
+            dep = EDGES[name]
+            manifest['dependencies'] = {dep: {'path': '../' + Path(PACKAGES[dep]).parent.name}}
+            record['dependencies'] = [dep]
+        check_toml(files, path, manifest)
+        locked.append(record)
+    check_toml(files, 'Cargo.lock', {'version': 4, 'package': locked})
+
+
+def check_toml(files, path, expected):
+    try:
+        actual = tomllib.loads(files[path].decode())
+    except (KeyError, ValueError) as error:
+        raise ValueError('package boundary: ' + path) from error
+    # Python equality alone treats TOML booleans as integers (e.g. publish = 0).
+    if actual != expected or json.dumps(actual, sort_keys=True) != json.dumps(expected, sort_keys=True):
+        raise ValueError('package boundary: ' + path)
 
 
 class Review(unittest.TestCase):
@@ -94,9 +127,70 @@ class Review(unittest.TestCase):
     def test_resolved_dependencies(self):
         graph = json.loads(subprocess.check_output(
             ['cargo', 'metadata', '--offline', '--locked', '--format-version', '1'], timeout=10))
-        self.assertCountEqual([p['name'] for p in graph['packages']], ['bsgbryan-legion', 'legion-composition'])
-        for node in graph['resolve']['nodes']:
-            self.assertEqual(node['deps'], [], node['id'])
+        self.assertCountEqual([p['name'] for p in graph['packages']], PACKAGES.keys())
+        ids = {p['name']: p['id'] for p in graph['packages']}
+        self.assertEqual(len(set(ids.values())), len(PACKAGES))
+        self.assertCountEqual(graph['workspace_members'], ids.values())
+        nodes = graph['resolve']['nodes']
+        self.assertCountEqual([node['id'] for node in nodes], ids.values())
+        by_id = {node['id']: node for node in nodes}
+        for package in graph['packages']:
+            name = package['name']
+            with self.subTest(package=name):
+                self.assertEqual(package['version'], VERSION)
+                self.assertIsNone(package['source'])
+                self.assertEqual(package['manifest_path'], str(Path(PACKAGES[name]).resolve()))
+                dep = EDGES.get(name)
+                self.assertEqual([d['name'] for d in package['dependencies']], [dep] if dep else [])
+                node = by_id[ids[name]]
+                self.assertEqual(node['dependencies'], [ids[dep]] if dep else [])
+                if not dep:
+                    self.assertEqual(node['deps'], [])
+                    continue
+                declared = package['dependencies'][0]
+                self.assertEqual(declared['path'], str(Path(PACKAGES[dep]).resolve().parent))
+                for key in ('source', 'registry', 'kind', 'target', 'rename'):
+                    self.assertIsNone(declared[key], key)
+                self.assertIs(declared['optional'], False)
+                self.assertEqual(node['deps'], [{'name': dep.replace('-', '_'), 'pkg': ids[dep],
+                                                 'dep_kinds': [{'kind': None, 'target': None}]}])
+
+    def test_authoring_inventory(self):
+        for path in (AUTHORING, CLI):
+            self.assertEqual(self.rows[path], ('metadata', '-'))
+            with self.assertRaisesRegex(ValueError, 'authoring group'):
+                entries(self.files[INDEX].decode().replace(path + '\tauthoring', path + '\tcore'))
+        unknown = 'crates/other/Cargo.toml'
+        with self.assertRaisesRegex(ValueError, 'unknown file'):
+            audit({**self.files, unknown: b''}, {**self.rows, unknown: ('metadata', '-')})
+
+    def test_package_boundaries(self):
+        audit(self.files, self.rows)
+        for path in PACKAGES.values():
+            data = self.files[path]
+            for bad in (b'[package', b'[package]\nname = 1', data.replace(b'publish = false', b'publish = 0'),
+                        data.replace(DUAL.encode(), b'MIT'), data + b'\n[dev-dependencies]\nother="1"'):
+                with self.subTest(path=path, bad=bad), self.assertRaisesRegex(ValueError, 'package boundary: ' + path):
+                    audit({**self.files, path: bad}, self.rows)
+        for path, before, after in [
+            ('Cargo.toml', b'0.5.0', b'0.5.1'),
+            ('Cargo.toml', b'[workspace]', b'[workspace.dependencies]\nother="1"\n[workspace]'),
+            (CORE, b'[lib]', b'[dependencies]\nlegion-authoring={path="../authoring"}\n[lib]'),
+            (AUTHORING, b'../composition', b'../core'),
+            (AUTHORING, b'path = "../composition"', b'version = "0.5.0"'),
+            (CLI, b'../authoring', b'../other/authoring'),
+            (CLI, b'[dependencies]', b'[dependencies]\nlegion-composition={path="../composition"}'),
+            (CLI, b'src/main.rs', b'src/other.rs'),
+            ('Cargo.lock', b'0.5.0', b'0.4.0'),
+            ('Cargo.lock', b'"legion-authoring",', b'"legion-composition",'),
+            ('Cargo.lock', b'"legion-composition",', b'"legion-composition", "bsgbryan-legion",'),
+            ('Cargo.lock', b'[[package]]', b'[[package]]\nsource="registry+unapproved"'),
+        ]:
+            with self.subTest(path=path, change=after):
+                self.assertIn(before, self.files[path])
+                bad = self.files[path].replace(before, after, 1)
+                with self.assertRaisesRegex(ValueError, 'package boundary: ' + path):
+                    audit({**self.files, path: bad}, self.rows)
 
     def test_tooling_boundary(self):
         for bad in [self.files[TOOLS].replace(DUAL.encode(), b'MIT'),
