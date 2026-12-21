@@ -101,3 +101,113 @@ fn exact_registry() {
     }
   }
 }
+
+use legion_authoring::composition::{game::{Occurrence, Scalar}, manifest};
+use std::collections::{BTreeMap, BTreeSet};
+
+/// A closed, numeric binding. Project labels never become Rust identifiers.
+#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
+pub enum Slot {
+  /// Player one and the saved gem.
+  Gem,
+  /// Matching player and gate, numbered 1 through 3.
+  Gate(u8),
+  /// Player one's boost deadline and compile-time duration.
+  Boost(u32),
+  /// Buyer one and smith one.
+  Shop,
+}
+
+/// One selected occurrence in validated execution order.
+#[derive(Debug, Eq, PartialEq)]
+pub struct Use {
+  /// Stable identity, independent of the alias.
+  pub instance: Id,
+  /// Shared implementation selected once per package.
+  pub implementation: Implementation,
+  /// Bound storage roles.
+  pub slot: Slot,
+}
+
+/// Opaque specialization result. Consumers cannot alter the validated schedule.
+#[derive(Debug, Eq, PartialEq)]
+pub struct Plan {
+  game: Option<Game>,
+  uses: Vec<Use>,
+  amount: u32,
+}
+
+fn number(o: &Occurrence, key: &str) -> Result<u32> {
+  match o.values.get(key) {
+    Some(Scalar::Number(n)) => u32::try_from(*n).map_err(|_| "invalid value".into()),
+    _ => Err("invalid value".into()),
+  }
+}
+
+fn bind(o: &Occurrence, implementation: Implementation) -> Result<Slot> {
+  let role = |name: &str| o.roles.get(name).map_or("", String::as_str);
+  match implementation {
+    Implementation::Crystal if role("player") == "player1" && role("crystal") == "gem1" => Ok(Slot::Gem),
+    Implementation::Haste if role("player") == "player1" => Ok(Slot::Boost(number(o, "ticks")?)),
+    Implementation::Smith if role("buyer") == "player1" && role("seller") == "smith1" => Ok(Slot::Shop),
+    Implementation::Door => {
+      for n in 1..=3 {
+        if role("player") == format!("player{n}") && role("door") == format!("gate{n}") {
+          return Ok(Slot::Gate(n));
+        }
+      }
+      Err("unsupported gate binding".into())
+    }
+    _ => Err("unsupported village binding".into()),
+  }
+}
+
+impl Plan {
+  /// Empty scaffolding for subtraction measurements only; not an accepted empty LG26 game.
+  pub fn baseline() -> Self { Self { game: None, uses: vec![], amount: 0 } }
+
+  /// Build from accepted source and its exact checked requirements.
+  pub fn checked(files: &Files, bytes: &[u8]) -> Result<Self> {
+    let game = accepted(files, bytes)?;
+    let implementations = game.lock.packages().map(|p| Ok((p.id, Implementation::resolve(p)?)))
+      .collect::<Result<BTreeMap<_, _>>>()?;
+    let mut uses = vec![];
+    let mut slots = BTreeSet::new();
+    let mut amount = 0;
+    let mut order = vec![];
+    for o in &game.occurrences {
+      let implementation = implementations[&o.package];
+      let slot = bind(o, implementation)?;
+      if !slots.insert(slot) { return Err("duplicate simulation slot".into()); }
+      if slot == Slot::Gem { amount = number(o, "amount")?; }
+      for rule in implementation.rules() {
+        order.push(format!("game/{}/{rule}", o.id));
+      }
+      uses.push(Use { instance: o.id, implementation, slot });
+    }
+    if game.order != order || order.len() > 8 { return Err("unsupported schedule".into()); }
+    Ok(Self { game: Some(game), uses, amount })
+  }
+
+  /// Derive the accepted manifest in memory without refreshing the game lock.
+  pub fn build(files: &Files) -> Result<Self> {
+    let game = with_village(|p| p.inspect(files))?.game;
+    Self::checked(files, &manifest::encode(&game)?)
+  }
+
+  /// Selected uses, ordered by durable identity after semantic validation.
+  pub fn uses(&self) -> &[Use] { &self.uses }
+}
+
+#[test]
+fn static_schedule() {
+  let mut files = fixture();
+  let plan = Plan::build(&files).unwrap();
+  assert_eq!(plan.uses.iter().map(|u| u.slot).collect::<Vec<_>>(),
+    [Slot::Gem, Slot::Gate(1), Slot::Gate(2), Slot::Boost(500), Slot::Shop]);
+  assert_eq!(plan.game.as_ref().unwrap().order.len(), 7);
+  files.insert("scene.legion".into(), files["scene.legion"].replace("north_gate", "west"));
+  assert_eq!(Plan::build(&files).unwrap(), plan);
+  files.insert("scene.legion".into(), files["scene.legion"].replace("gate1", "gate3"));
+  assert_eq!(Plan::build(&files).unwrap_err().message, "unsupported gate binding");
+}
