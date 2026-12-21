@@ -89,3 +89,5 @@ fn cursor_never_crosses_views() {
   assert_eq!(page(vec![1, 2], 1, result.next, 1).unwrap().items, [2]);
   assert!(page(vec![1], 1, None, 65).is_err());
 }
+
+pub mod project;

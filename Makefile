@@ -16,7 +16,8 @@ test_unit:
 	RUSTFLAGS="$(host)" cargo run --locked -p legion-composition --example mechanics
 	RUSTFLAGS="$(host)" cargo run --locked -p legion-composition --example discovery
 	RUSTFLAGS="$(host)" cargo run --locked -p legion-composition --example build_game
-	RUSTDOCFLAGS="-D warnings" cargo doc --locked --no-deps
+	RUSTDOCFLAGS="-D warnings" cargo doc --locked --no-deps --workspace --exclude legion-cli
+	RUSTDOCFLAGS="-D warnings" cargo doc --locked --no-deps -p legion-cli --target-dir target/cli-doc
 
 test_targets:
 	RUSTFLAGS="$(strict)" cargo clippy --locked --release -p bsgbryan-legion --target $(arm) --target $(wasm)
