@@ -10,6 +10,7 @@ import unittest
 DUAL = 'MIT OR Apache-2.0'
 INDEX = 'LICENSES/inventory.tsv'
 CORE = 'crates/core/Cargo.toml'
+TOOLS = 'crates/composition/Cargo.toml'
 
 
 def entries(text):
@@ -19,7 +20,7 @@ def entries(text):
     rows = {}
     for line in lines:
         path, group, kind, digest = line.split('\t')
-        if path in rows or group not in {'foundation', 'core', 'validation'}:
+        if path in rows or group not in {'foundation', 'core', 'composition', 'validation'}:
             raise ValueError('duplicate or unknown group')
         rows[path] = (kind, digest)
     return rows
@@ -41,20 +42,24 @@ def audit(files, rows):
                 raise ValueError('source grant: ' + path)
             credits = [s for s in text.splitlines() if s.startswith(('// Adapted', '// Copyright', '# Copyright'))]
             actual = hashlib.sha256('\n'.join(credits).encode()).hexdigest() if credits else '-'
-        elif path in (INDEX, '.gitignore', 'Cargo.lock', 'Cargo.toml', CORE) or path.endswith('.md'):
+        elif path in (INDEX, '.gitignore', 'Cargo.lock', 'Cargo.toml', CORE, TOOLS) or path.endswith('.md'):
             expected, actual = 'document' if path.endswith('.md') else 'metadata', '-'
         else:
             raise ValueError('unknown file: ' + path)
         if (kind, digest) != (expected, actual):
             raise ValueError('notice or terms drift: ' + path)
     root = tomllib.loads(files['Cargo.toml'].decode())['workspace']
-    core = tomllib.loads(files[CORE].decode())
+    packages = [(CORE, 'bsgbryan-legion', 'legion'), (TOOLS, 'legion-composition', 'legion_composition')]
     lock = tomllib.loads(files['Cargo.lock'].decode())
-    if (root['members'] != ['crates/core'] or 'dependencies' in root or set(core) != {'package', 'lib'}
-            or core['package'] != {'name': 'bsgbryan-legion', 'license': DUAL, 'publish': False,
-                                   'version': {'workspace': True}, 'edition': {'workspace': True}}
-            or lock['package'] != [{'name': 'bsgbryan-legion', 'version': root['package']['version']}]):
+    if (root['members'] != ['crates/core', 'crates/composition'] or 'dependencies' in root
+            or lock['package'] != [{'name': name, 'version': root['package']['version']} for _, name, _ in packages]):
         raise ValueError('package boundary')
+    for path, name, lib in packages:
+        manifest = tomllib.loads(files[path].decode())
+        if manifest != {'package': {'name': name, 'license': DUAL, 'publish': False,
+                                   'version': {'workspace': True}, 'edition': {'workspace': True}},
+                        'lib': {'name': lib}}:
+            raise ValueError('package boundary')
 
 
 class Review(unittest.TestCase):
@@ -76,6 +81,13 @@ class Review(unittest.TestCase):
                                    ('Cargo.lock', self.files['Cargo.lock'] + b'[[package]]\nname="other"', 'package')]:
             with self.subTest(path=path), self.assertRaisesRegex(ValueError, message):
                 audit({**self.files, path: bad}, self.rows)
+
+    def test_tooling_boundary(self):
+        for bad in [self.files[TOOLS].replace(DUAL.encode(), b'MIT'),
+                    self.files[TOOLS] + b'[dependencies]\nother="1"', self.files[CORE]]:
+            with self.assertRaisesRegex(ValueError, 'package boundary'):
+                audit({**self.files, TOOLS: bad}, self.rows)
+        audit(self.files, self.rows)
 
     def test_stress_recovery(self):
         with self.assertRaisesRegex(ValueError, 'unreviewed'):

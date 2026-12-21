@@ -5,3 +5,5 @@ Bryan Maynard explicitly approved MIT OR Apache-2.0 for the independent Legion c
 ## Inventory review
 
 Classify each path before adding it. Record its history, human direction, AI assistance, permissions and changes in PROVENANCE.md. Maintain the tab-separated path, group, kind and digest list manually. Digests pin full license and credit texts, and the source attribution lines on adapted files. Inspect the entire diff, moved and removed paths, build metadata, dependencies and generated outputs. A passing audit cannot prove consent. Keep third-party exceptions separate, request explicit review for new boundaries, and recheck bundled artifacts at release.
+
+The portable core and the Phase 24 Composition tooling are separate workspace members under the approved Legion terms. Neither has package dependencies. The tooling is not linked into the core. Review both manifests, their lock entries and the inventory before adding a member or dependency.

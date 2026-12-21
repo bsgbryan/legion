@@ -10,7 +10,11 @@ The goal: **one set of game rules, two ways to play.** Native Rust on [HOS](http
 
 [Follow the crystal from idea to tests →](https://github.com/bsgbryan/legion/wiki/Compositions)
 
-## 0.1.0 · Portable core
+## 0.2.0 · Composition contracts
+
+The [Composition crate](crates/composition/src/lib.rs) describes intent, typed parameters, roles, state, rules, effects, limits, failure semantics and evidence in Rust. This is development tooling, not a runtime interpreter or an on-disk format. Its owned collections use the host allocator; the portable ECS does not depend on it.
+
+## Portable core
 
 **What works today:** a small, single-owner Rust entity-component system (ECS) extracted from HOS. The `bsgbryan-legion` package exports the `legion` crate. It is unrelated to the existing crates.io package named `legion`.
 

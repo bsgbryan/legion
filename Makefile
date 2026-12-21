@@ -16,8 +16,8 @@ test_unit:
 	RUSTDOCFLAGS="-D warnings" cargo doc --locked --no-deps
 
 test_targets:
-	RUSTFLAGS="$(strict)" cargo clippy --locked --release --target $(arm) --target $(wasm)
-	RUSTFLAGS="$(strict)" cargo build --locked --release --target $(arm) --target $(wasm)
+	RUSTFLAGS="$(strict)" cargo clippy --locked --release -p bsgbryan-legion --target $(arm) --target $(wasm)
+	RUSTFLAGS="$(strict)" cargo build --locked --release -p bsgbryan-legion --target $(arm) --target $(wasm)
 
 test_conformance: test_targets
 	rustc --edition=2024 $(host) -O --crate-type rlib --crate-name legion -C panic=abort crates/core/src/lib.rs -o target/liblegion.rlib
