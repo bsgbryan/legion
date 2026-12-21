@@ -15,6 +15,7 @@ test_unit:
 	RUSTFLAGS="$(host)" cargo test --locked
 	RUSTFLAGS="$(host)" cargo run --locked -p legion-composition --example mechanics
 	RUSTFLAGS="$(host)" cargo run --locked -p legion-composition --example discovery
+	RUSTFLAGS="$(host)" cargo run --locked -p legion-composition --example build_game
 	RUSTDOCFLAGS="-D warnings" cargo doc --locked --no-deps
 
 test_targets:

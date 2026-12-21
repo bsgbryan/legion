@@ -35,15 +35,16 @@ def audit(files, rows):
         if path in ('LICENSE-MIT', 'LICENSE-APACHE', 'THIRD_PARTY.md'):
             expected = 'notice'
             actual = hashlib.sha256(data).hexdigest()
-        elif path == 'Makefile' or path.endswith(('.rs', '.py', '.ts')):
+        elif path == 'Makefile' or path.endswith(('.rs', '.py', '.ts', '.legion')):
             expected = DUAL
             text = data.decode()
-            prefix = '#' if path == 'Makefile' or path.endswith('.py') else '//'
+            prefix = '#' if path == 'Makefile' or path.endswith(('.py', '.legion')) else '//'
             if text.splitlines()[:1] != [f'{prefix} SPDX-License-Identifier: {DUAL}']:
                 raise ValueError('source grant: ' + path)
             credits = [s for s in text.splitlines() if s.startswith(('// Adapted', '// Copyright', '# Copyright'))]
             actual = hashlib.sha256('\n'.join(credits).encode()).hexdigest() if credits else '-'
-        elif path in (INDEX, '.gitignore', 'Cargo.lock', 'Cargo.toml', CORE, TOOLS) or path.endswith('.md'):
+        elif path in (INDEX, '.gitignore', 'Cargo.lock', 'Cargo.toml', CORE, TOOLS,
+                      'crates/composition/examples/village/Game.lock') or path.endswith('.md'):
             expected, actual = 'document' if path.endswith('.md') else 'metadata', '-'
         else:
             raise ValueError('unknown file: ' + path)
@@ -82,6 +83,13 @@ class Review(unittest.TestCase):
                                    ('Cargo.lock', self.files['Cargo.lock'] + b'[[package]]\nname="other"', 'package')]:
             with self.subTest(path=path), self.assertRaisesRegex(ValueError, message):
                 audit({**self.files, path: bad}, self.rows)
+
+    def test_village_terms(self):
+        base = 'crates/composition/examples/village/'
+        for name in ('Game.legion', 'scene.legion'):
+            with self.assertRaisesRegex(ValueError, 'source grant'):
+                audit({**self.files, base + name: b''}, self.rows)
+        self.assertEqual(self.rows[base + 'Game.lock'], ('metadata', '-'))
 
     def test_resolved_dependencies(self):
         graph = json.loads(subprocess.check_output(

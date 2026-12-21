@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: MIT OR Apache-2.0
+[game]
+format = 1
+id = "00000000000000000000000000000010"
+tick = 50
+include.village = "scene.legion"
+
+[variant red_crystal]
+id = "00000000000000000000000000000011"
+package = "00000000000000000000000000000001"
+value.amount = 10 # Maximum health only; do not heal.

@@ -13,9 +13,13 @@ PROVENANCE.md	foundation	document	-
 README.md	foundation	document	-
 THIRD_PARTY.md	foundation	notice	94bd4f573499ffc7b59f7bcd11538fecfe4e9f00a18d051c5ff70d297b438711
 crates/composition/Cargo.toml	composition	metadata	-
+crates/composition/examples/build_game.rs	composition	MIT OR Apache-2.0	-
 crates/composition/examples/discovery.rs	composition	MIT OR Apache-2.0	-
 crates/composition/examples/mechanics.rs	composition	MIT OR Apache-2.0	-
+crates/composition/examples/village/Game.legion	composition	MIT OR Apache-2.0	-
+crates/composition/examples/village/Game.lock	composition	metadata	-
 crates/composition/examples/village/mod.rs	composition	MIT OR Apache-2.0	-
+crates/composition/examples/village/scene.legion	composition	MIT OR Apache-2.0	-
 crates/composition/src/catalog.rs	composition	MIT OR Apache-2.0	-
 crates/composition/src/decode.rs	composition	MIT OR Apache-2.0	-
 crates/composition/src/game.rs	composition	MIT OR Apache-2.0	-

@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: MIT OR Apache-2.0
+[instance crystal]
+id = "00000000000000000000000000000021"
+variant = "00000000000000000000000000000011"
+role.player = "player1"
+role.crystal = "gem1"
+
+[instance south_gate]
+id = "00000000000000000000000000000023"
+package = "00000000000000000000000000000002"
+role.player = "player2"
+role.door = "gate2"
+
+[instance north_gate]
+id = "00000000000000000000000000000022"
+package = "00000000000000000000000000000002"
+role.player = "player1"
+role.door = "gate1"
+
+[instance potion]
+id = "00000000000000000000000000000024"
+package = "00000000000000000000000000000003"
+role.player = "player1"
+value.ticks = 500
+
+[instance smith]
+id = "00000000000000000000000000000025"
+package = "00000000000000000000000000000004"
+role.buyer = "player1"
+role.seller = "smith1"
