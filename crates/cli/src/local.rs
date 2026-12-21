@@ -442,7 +442,7 @@ impl Session {
           }
           "manifest.verify" => {
             let hex = required(a, "hex")?;
-            if !hex.is_ascii() || !hex.len().is_multiple_of(2) {
+            if !hex.bytes().all(|b| b.is_ascii_hexdigit()) || !hex.len().is_multiple_of(2) {
               return Err("invalid hex".into());
             }
             let bytes = (0..hex.len())

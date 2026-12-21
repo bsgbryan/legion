@@ -3,9 +3,9 @@ strict := -D warnings -D missing_docs
 host := $(strict) -D linker-messages
 wasm := wasm32-unknown-unknown
 arm := aarch64-unknown-none-softfloat
-.PHONY: test test_licensing test_unit test_targets test_conformance test_composition test_discovery test_manifest
+.PHONY: test test_licensing test_unit test_targets test_conformance test_composition test_discovery test_manifest test_protocol
 
-test: test_licensing test_unit test_targets test_conformance test_composition test_discovery test_manifest
+test: test_licensing test_unit test_targets test_conformance test_composition test_discovery test_manifest test_protocol
 
 test_licensing:
 	python3 -B tests/audit.py -v
@@ -51,3 +51,7 @@ test_manifest: test_composition
 	target/build_probe > target/build.txt
 	rustc --edition=2024 $(strict) --target $(wasm) --crate-type cdylib -O -C panic=abort -C strip=symbols tests/build.rs --extern legion_composition=target/libcomposition_wasm.rlib -o target/build.wasm
 	bun tests/build.ts
+
+test_protocol:
+	RUSTFLAGS="$(host)" cargo build --locked -p legion-cli
+	python3 -B tests/authoring.py -v
