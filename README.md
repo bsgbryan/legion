@@ -1,12 +1,22 @@
 # Legion
 
+If a bridge falls while nobody’s playing, who tells the ferry operator?
+
+Maybe nobody. Tomorrow morning she might still be expecting a quiet day.
+
+**Legion’s goal is to describe, compose, specialize and run simulated worlds independently of how anyone experiences them.** A game is one way in. You might watch an island for a year, spend a day living there, or never open a window at all. The ferry operator has plans either way.
+
+[Meet the islanders](ARCHITECTURE.md#a-world-without-a-player) · [What we’d test first](https://github.com/bsgbryan/legion/wiki/Validation#the-island-experiment)
+
+**Today, 0.6.0** compiles selected village mechanics to native Rust and WebAssembly. The island is the destination, not a demo you can launch yet. Here’s a smaller example of how we want authoring to feel.
+
 > “Hide a red crystal behind the waterfall. When I touch it, give me ten more points of maximum health. Then make it vanish.”
 
 **That’s how we want you to make a game with Legion.** One question before we head behind the waterfall: should the crystal heal you, too? At 3/10 health, there’s a big difference between walking out with 3/20 and 13/20.
 
 The plan is for an AI agent to find the right **Composition**: a named, reusable set of game behaviors. Your crystal and a dragon’s legendary breakfast could share the same health upgrade. If a rule is missing, the agent can propose new Rust code and tests for review. You can inspect and edit what it understood, then rebuild without asking the model again.
 
-The goal: **one set of game rules, two ways to play.** Native Rust on [HOS](https://github.com/bsgbryan/hos), WebAssembly in [Frea](https://github.com/bsgbryan/frea). The sparkle can look different. The health bar has to agree. No AI needed at play time.
+For this game: **one set of rules, two ways to play.** Native Rust on [HOS](https://github.com/bsgbryan/hos), WebAssembly in [Frea](https://github.com/bsgbryan/frea). The sparkle can look different. The health bar has to agree. No AI needed at play time.
 
 [Follow the crystal from idea to tests →](https://github.com/bsgbryan/legion/wiki/Compositions)
 

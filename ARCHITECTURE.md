@@ -129,3 +129,53 @@ Read unsigned words with `>>> 0` in JavaScript. The unavailable sentinel overlap
 | Design a future host integration | [Proposed host ABI](https://github.com/bsgbryan/legion/wiki/Host-ABI), not a shipped interface |
 
 If you want a second experiment, try the same keypress in `crystal/host.wasm`. Should a game that has no doors spend a turn deciding whether to open one? The [host tests](tests/specialization.ts) expect it to reject the input without advancing time.
+
+## A world without a player
+
+The ferry operator takes a packed lunch to work. By noon there’s a queue halfway up the hill. The bridge washed away last night. Why didn’t she bring help?
+
+Before you call that a planning bug, ask **who told her about the bridge**.
+
+Bryan Maynard’s direction for Legion is to describe a world independently of its audience. A sealed simulation with no outside commands is a complete use case. A game can add objectives, challenges and ways to participate through Compositions. The island below is our first shared destination. **This is design direction, not functionality in 0.6.0.** The door experiment above establishes a completed-tick boundary, not perception, persistence or a production host interface.
+
+### One crossing, three different facts
+
+| Question | Island example | What would go wrong if we conflated them? |
+|---|---|---|
+| What happened? | The crossing became impassable. | A merchant’s outdated map could let a cart cross empty air. |
+| Who knows? | A witness saw it. The operator still expects a quiet day. | Replanning from global truth gives every resident instant news. |
+| Who may see or do what? | An authorized researcher can inspect both beliefs. A visitor may only see the queue. | A wider camera becomes an unintended source of information or control. |
+
+```mermaid
+flowchart TD
+  W[Completed world facts] --> P[Agent perception]
+  P --> B[Beliefs and memories]
+  B --> D[Bounded decisions]
+  D --> A[Actions and messages]
+  A --> N[Next world transition]
+  C[Authorized participant commands] --> N
+  W --> V[Permitted observations]
+  V --> H[Host presentation]
+```
+
+Cover the bottom branch to the host. The witness can still warn the operator. Cover the participant commands too. The ferry can still leave. A host supplies execution time, not a requirement that somebody press a button.
+
+### Participation is a Composition
+
+An observer, a controller and an inhabitant have distinct identities. A Composition describes their relationship; the host must independently authorize it. Following a merchant with a camera grants no right to steer the cart. Conversely, a permitted instruction to change course need not reveal the merchant’s private memories.
+
+A proposed first handoff: grant control at a completed boundary, expire it at another, reject commands from the old grant and resume autonomous decisions without replacing the inhabitant. Decide before implementation how competing controllers, queued actions and unfinished promises behave. Leaving a view must not implicitly despawn anyone. A sealed run has no intervention channel; introducing a participant changes its input history. Compare against a replay of that history, not against an untouched island.
+
+### What travels between hosts?
+
+Start with a compatible checkpoint, the same pinned rules, time policy, seeds and ordered commands. Require the same logical state and ordered events at each completed tick, including decisions still scheduled for the future. Preserve durable identities, relationships and relevant memories, not process pointers, GPU handles or an assumption that all residents know the truth. Recheck host permissions on restore. Reject an incompatible checkpoint without replacing the running world.
+
+A road over a stream and a path under it may occupy the same square on a map. Preserve elevation and connectivity in the world. Let a top-down view choose a layer and a 3D view draw the arch. Neither gets to invent a shortcut. Compare reachable actions and permitted information as well as positions. A 3D renderer can leak a hidden route through a reflection; a 2D map can leak it through an icon.
+
+**Scale three things separately.** Fewer sparks change presentation. A faster search needs evidence that it preserves required answers. Fewer residents change the world. If a host cannot fit its required state, explain the shortfall rather than quietly evicting the ferry operator.
+
+### What Phase 29 needs to settle
+
+Before a host SDK fixes the wrong assumptions in place, specify identity and grant lifetimes, ordering of simultaneous actions, simulation time and pause policy, capacity and exhaustion, observation filters, checkpoint compatibility and recovery. Include a no-viewer case and a denied action for every proposed control path. The existing source, LG26, LAP and fixture exports do not acquire new semantics from this proposal.
+
+Continue with [how news travels](https://github.com/bsgbryan/legion/wiki/Architecture#who-told-the-ferry-operator), [procedural presentation](https://github.com/bsgbryan/legion/wiki/Hosts#one-fire-many-expressions) and [the island experiment](https://github.com/bsgbryan/legion/wiki/Validation#the-island-experiment).

@@ -49,3 +49,7 @@ Reviewed paths: `Cargo.toml`, `Cargo.lock`, `LICENSING.md`, `PROVENANCE.md`, `LI
 ## Illustrated developer documentation after Phase 28
 
 Bryan Maynard approved the blacksmith sample and asked for approachable, verifiable explanations across documentation, comments and commit messages. ChatGPT extends the existing Legion foundation documentation from `ba34777` in `AGENTS.md`, `README.md` (including the earlier blacksmith edit), `ARCHITECTURE.md` (runtime map and API walkthrough), `LICENSES/inventory.tsv` and this record. Original prose and diagrams drawn from the already reviewed portable core, probe, specialization and LAP contracts. Existing documentation approval above applies to the extent held. No new licensing boundary, imported materials, executable changes or release permission. Wiki edits recorded separately.
+
+## World simulation direction after 0.6.0
+
+Bryan Maynard set the goal of worlds independent of players and presentation, and approved participation as a Composition, model-independent autonomy and a persistent island as the first integration goal. ChatGPT extended the existing foundation documentation from `b8006ca` in `README.md`, `ARCHITECTURE.md`, `AGENTS.md` and `PROVENANCE.md`. Original examples and diagrams explain the decisions, proposed sequence and open design questions. Existing documentation terms above apply to the extent held. No external material, new software, changed grant or implementation approval. Wiki history is separate.
