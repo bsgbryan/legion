@@ -66,6 +66,7 @@ crates/gameplay/Cargo.toml	gameplay	metadata	-
 crates/gameplay/src/identity.rs	gameplay	MIT OR Apache-2.0	-
 crates/gameplay/src/lib.rs	gameplay	MIT OR Apache-2.0	-
 crates/gameplay/src/time.rs	gameplay	MIT OR Apache-2.0	-
+crates/gameplay/src/turn.rs	gameplay	MIT OR Apache-2.0	-
 tests/audit.py	validation	MIT OR Apache-2.0	-
 tests/authoring.py	validation	MIT OR Apache-2.0	-
 tests/authoring.rs	validation	MIT OR Apache-2.0	-
