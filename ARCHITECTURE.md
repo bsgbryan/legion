@@ -136,7 +136,7 @@ The ferry operator takes a packed lunch to work. By noon there’s a queue halfw
 
 Before you call that a planning bug, ask **who told her about the bridge**.
 
-Bryan Maynard’s direction for Legion is to describe a world independently of its audience. A sealed simulation with no outside commands is a complete use case. A game can add objectives, challenges and ways to participate through Compositions. The island below is our first shared destination. **This is design direction, not functionality in 0.6.0.** The door experiment above establishes a completed-tick boundary, not perception, persistence or a production host interface.
+Bryan Maynard’s direction for Legion is to describe a world independently of its audience. A sealed simulation with no outside commands is a complete use case. A game can add objectives, challenges and ways to participate through Compositions. The island below is our first shared destination. **0.7.0 runs the headless crossing and one decision, not the whole island.** The door experiment above establishes a completed-tick boundary, not perception, persistence or a production host interface.
 
 ### One crossing, three different facts
 
@@ -176,7 +176,9 @@ A road over a stream and a path under it may occupy the same square on a map. Pr
 
 ### The Phase 29 contract
 
-[The Ferry](WORLD.md) turns the example into a design with exact event order, failure scopes, permitted views and a portable checkpoint candidate. Its acceptance vectors are expected results, not implementation evidence.
+[The Ferry](WORLD.md) has one trusted owner. [The caller](tests/ferry.rs) registers the fixture identity by convention, supplies fresh epochs, launches with preflighted counts and submits an explicit batch. [The owner](crates/gameplay/src/ferry.rs) borrows its private state across four phases; only the final phase publishes. The fixed schedule needs no dynamic queue or ECS scan. The separate [identity](crates/gameplay/src/identity.rs) and [time](crates/gameplay/src/time.rs) primitives exercise reusable slots and variable deadlines for less constrained cases.
+
+A `Repair` changes the crossing, not the report. Delivery changes a belief, not the crossing. A dock read copies a tick and a public request flag, not the operator’s account. The trusted harness can inspect more; do not hand its save or research access to an observer. See [the evidence and limits](WORLD.md#measured-proof).
 
 Before a host SDK fixes the wrong assumptions in place, specify identity and grant lifetimes, ordering of simultaneous actions, simulation time and pause policy, capacity and exhaustion, observation filters, checkpoint compatibility and recovery. Include a no-viewer case and a denied action for every proposed control path. The existing source, LG26, LAP and fixture exports do not acquire new semantics from this proposal.
 

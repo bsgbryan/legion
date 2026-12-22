@@ -8,7 +8,7 @@ Maybe nobody. Tomorrow morning she might still be expecting a quiet day.
 
 [Meet the islanders](ARCHITECTURE.md#a-world-without-a-player) · [What we’d test first](https://github.com/bsgbryan/legion/wiki/Validation#the-island-experiment)
 
-**Today, 0.6.0** compiles selected village mechanics to native Rust and WebAssembly. The island is the destination, not a demo you can launch yet. Here’s a smaller example of how we want authoring to feel.
+**Today, 0.7.0** runs a headless [Ferry experiment](#070--the-message-in-the-save-file) and compiles selected village mechanics to native Rust and WebAssembly. The island is the destination, not a demo you can launch yet. Here’s a smaller example of how we want authoring to feel.
 
 > “Hide a red crystal behind the waterfall. When I touch it, give me ten more points of maximum health. Then make it vanish.”
 
@@ -20,9 +20,15 @@ For this game: **one set of rules, two ways to play.** Native Rust on [HOS](http
 
 [Follow the crystal from idea to tests →](https://github.com/bsgbryan/legion/wiki/Compositions)
 
-## Phase 29 design · The message in the save file
+## 0.7.0 · The message in the save file
 
-Pause the island just before the ferry operator hears the news. Move the save to another machine. What has to travel with her for the warning to arrive? [Inspect the proposed 64-byte checkpoint](WORLD.md#10-ferry-checkpoint-candidate-f291). One missing byte can leave a perfectly plausible morning with the wrong afternoon. This is a specification and test vector, not a playable release.
+Pause the island just before the ferry operator hears the news. Move the save to another machine. What has to travel with her for the warning to arrive? [Inspect the 64-byte checkpoint](WORLD.md#10-ferry-checkpoint-candidate-f291). A missing warning would leave a perfectly plausible morning with the wrong afternoon.
+
+From a trusted checkout with the [test tools](#validation), run `make test_world`. Watch for `full`, `quiet` and `silent`. Which version should still call for help if nobody is watching?
+
+`quiet` does. The dock view is gone, but the message still arrives. `silent` removes the report, too. The same bridge falls, yet the operator never learns about it. Now try the [repair control](WORLD.md#11-the-ferry-oracle): the bridge is open again, but she still asks for help. Nobody told her about the repair.
+
+The [Rust owner](crates/gameplay/src/ferry.rs) is a closed, handwritten proof, not a generated game or an SDK. The [test harness](tests/ferry.ts) moves actual save bytes between native Rust and Wasm in Bun, not between two physical devices.
 
 ## 0.6.0 · The disappearing blacksmith
 
@@ -88,7 +94,7 @@ Use `resolve` with a set of definitions, named variants and one root `Instance`.
 
 `validate` resolves the selected instance, checks component and resource providers, declared action-group support, events, predicates, total cost and explicit ordering. `after` orders whole siblings, including nested rules. A stable tie-break applies only to independent work; conflicts need a dependency path. `Plan` reports one deterministic order, the resolved tree and summed declared costs, not executable code. Diagnostics identify the occurrence, reason and subject. Policy declarations do not prove atomic execution, safety, timing or authority.
 
-All six workspace packages are at 0.6.0. The ECS implementation is unchanged; HOS still pins the 0.1.0 core. See the [contract guide](https://github.com/bsgbryan/legion/wiki/Composition-contracts) for the boundary between a plan and executable behavior.
+All six workspace packages are at 0.7.0. The ECS implementation is unchanged; HOS still pins the 0.1.0 core. See the [contract guide](https://github.com/bsgbryan/legion/wiki/Composition-contracts) for the boundary between a plan and executable behavior.
 
 `Environment` supplies the incoming events, predicates, available state, budgets and supported groups. A group must match both the ordered action names and the failure mode: supporting two operations separately does not guarantee an atomic pair. Outputs do not implicitly trigger same-tick work. Optional presentation cannot write authoritative state or emit gameplay events. Validation allows at most 256 sibling rules and parts combined; byte and work limits are inclusive and default to zero.
 
@@ -110,7 +116,7 @@ HOS consumes native Rust. The browser Wasm artifact here is a **test fixture**, 
 
 ## Validation
 
-Use Rust nightly with Clippy, Python 3.11+, Bun, `nm` and Make. Install `rustup target add aarch64-unknown-none-softfloat wasm32-unknown-unknown` and run `make test`. This checks licensing, strict lints/docs, native unit and stress tests, both release targets and an independent native/Wasm replay comparison. `make test_conformance` checks all 17 counters after 0–64 ticks, bounded progress and invalid requests. The release fixture permits one function export, no imports and less than 64 KiB. The separate specialization matrix tests executable gameplay. Native timing checks are regression budgets, not Pi benchmarks. Use both HOS board suites for integration.
+Use Rust nightly with Clippy, Python 3.11+, Bun, TypeScript (`tsc`), `nm` and Make. Install `rustup target add aarch64-unknown-none-softfloat wasm32-unknown-unknown` and run `make test`. This checks licensing, strict lints/docs, native unit and stress tests, both release targets and an independent native/Wasm replay comparison. `make test_conformance` checks all 17 counters after 0–64 ticks, bounded progress and invalid requests. The release fixture permits one function export, no imports and less than 64 KiB. The separate specialization matrix tests executable gameplay. Native timing checks are regression budgets, not Pi benchmarks. Use both HOS board suites for integration.
 
 `make test_composition` compares selected plan values, order, costs and exact diagnostic cases across native Rust and Wasm against independent expectations. `make test_licensing` checks Cargo’s resolved dependency graph. The Composition probe inspects the separate hosted test fixture (no imports, one function export, under 128 KiB). This measures the test binary, not a game. The [public API tests](crates/composition/tests/coverage.rs) also check selection, exhaustion and recovery. The native debug budget is three seconds for 1,000 failed validations each followed by a successful two-child plan. Run `cargo test --locked -p legion-composition --test coverage repeated_recovery_budget -- --nocapture` to see elapsed time.
 

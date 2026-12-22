@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! Checked, allocation-free village transitions and headless world primitives. A failed transition returns
+//! Checked, allocation-free village transitions and headless world primitives. A failed village transition returns
 //! `false` without writes. Flags use 0/1. `capacity` confirms that the caller
 //! has reserved all required output slots for the duration of the call.
 #![no_std]

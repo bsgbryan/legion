@@ -36,13 +36,23 @@ impl Dock {
   /// Trusted owner supplies the completed values. No automatic fallback or
   /// promotion, even for research access (a separate test-only operation).
   #[inline(never)]
-  pub fn project_view(self, grants: &Grants, caller: Principal, token: Grant,
-                      requested: Right, belief: Belief) -> Result<View, Error> {
+  pub fn project_view(
+    self,
+    grants: &Grants,
+    caller: Principal,
+    token: Grant,
+    requested: Right,
+    belief: Belief,
+  ) -> Result<View, Error> {
     grants.check(self.tick, caller, token, requested)?;
     match requested {
       Right::Dock => Ok(View::Public(self)),
-      Right::Operator => Ok(View::Personal(Account { dock: self, condition: belief.condition,
-        source: belief.source, learned: belief.learned })),
+      Right::Operator => Ok(View::Personal(Account {
+        dock: self,
+        condition: belief.condition,
+        source: belief.source,
+        learned: belief.learned,
+      })),
       _ => Err(Error::Denied),
     }
   }
@@ -51,19 +61,22 @@ impl Dock {
 #[cfg(test)]
 mod tests {
   use super::*;
-  use crate::{identity::{WorldId, Epoch}, participation::Mode};
+  use crate::{
+    identity::{Epoch, WorldId},
+    participation::Mode,
+  };
   #[test]
   fn dock_does_not_disclose_a_warning() {
     let owner = Principal::MIN;
-    let mut g = Grants::new(WorldId::MIN,Epoch::MIN,Mode::Sealed);
-    let token = g.issue(0,owner,Right::Dock,0,13).unwrap();
+    let mut g = Grants::new(WorldId::MIN, Epoch::MIN, Mode::Sealed);
+    let token = g.issue(0, owner, Right::Dock, 0, 13).unwrap();
     let dock = Dock { tick: 12, help: false };
-    for condition in [Condition::Open,Condition::Impassable] {
+    for condition in [Condition::Open, Condition::Impassable] {
       let b = Belief { condition, ..Belief::default() };
-      assert_eq!(dock.project_view(&g,owner,token,Right::Dock,b),Ok(View::Public(dock)));
-      assert_eq!(dock.project_view(&g,owner,token,Right::Operator,b),Err(Error::Denied));
+      assert_eq!(dock.project_view(&g, owner, token, Right::Dock, b), Ok(View::Public(dock)));
+      assert_eq!(dock.project_view(&g, owner, token, Right::Operator, b), Err(Error::Denied));
     }
     g.revoke(token).unwrap();
-    assert_eq!(dock.project_view(&g,owner,token,Right::Dock,Belief::default()),Err(Error::Denied));
+    assert_eq!(dock.project_view(&g, owner, token, Right::Dock, Belief::default()), Err(Error::Denied));
   }
 }

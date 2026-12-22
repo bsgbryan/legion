@@ -85,6 +85,8 @@ tests/composition.rs	validation	MIT OR Apache-2.0	-
 tests/composition.ts	validation	MIT OR Apache-2.0	-
 tests/discovery.rs	validation	MIT OR Apache-2.0	-
 tests/discovery.ts	validation	MIT OR Apache-2.0	-
+tests/ferry.rs	validation	MIT OR Apache-2.0	-
+tests/ferry.ts	validation	MIT OR Apache-2.0	-
 tests/fixture.ts	validation	MIT OR Apache-2.0	-
 tests/probe.rs	validation	MIT OR Apache-2.0	-
 tests/specialization.py	validation	MIT OR Apache-2.0	-

@@ -22,8 +22,12 @@ impl Rate {
   /// Source v1 at r ticks per second maps to `new(1, r)`.
   pub fn new(seconds: u32, ticks: u32) -> Result<Self, Error> {
     let (mut a, mut b) = (seconds, ticks);
-    while b != 0 { (a, b) = (b, a % b); }
-    if seconds == 0 || ticks == 0 || a != 1 { return Err(Error::Rate); }
+    while b != 0 {
+      (a, b) = (b, a % b);
+    }
+    if seconds == 0 || ticks == 0 || a != 1 {
+      return Err(Error::Rate);
+    }
     Ok(Self(seconds, ticks))
   }
   /// Return whole seconds and remaining numerator in units of 1/denominator.
@@ -36,7 +40,9 @@ impl Rate {
 
 /// Reject a zero delay or unrepresentable deadline.
 pub fn after(now: u64, delay: u64) -> Result<u64, Error> {
-  if delay == 0 { return Err(Error::NotFuture); }
+  if delay == 0 {
+    return Err(Error::NotFuture);
+  }
   now.checked_add(delay).ok_or(Error::Exhausted)
 }
 
@@ -55,9 +61,14 @@ pub struct Due {
 
 /// Fixed deadline set for a single owner. Preserve both entries and sequence
 /// when checkpointing dynamic schedules. Ferry's fixed dates need no queue.
-pub struct Schedule<const N: usize> { entries: [Option<Due>; N], last: u64 }
+pub struct Schedule<const N: usize> {
+  entries: [Option<Due>; N],
+  last: u64,
+}
 impl<const N: usize> Default for Schedule<N> {
-  fn default() -> Self { Self { entries: [None; N], last: 0 } }
+  fn default() -> Self {
+    Self { entries: [None; N], last: 0 }
+  }
 }
 impl<const N: usize> Schedule<N> {
   /// Submit in canonical rule order, never worker completion order. O(N).
@@ -81,27 +92,31 @@ mod tests {
   use super::*;
   #[test]
   fn exact_time() {
-    for (n,d) in [(0,1),(1,0),(0,0),(6,4)] { assert_eq!(Rate::new(n,d), Err(Error::Rate)); }
-    assert_eq!(Rate::new(2,3).unwrap().elapsed(7), Ok((4,2)));
-    assert_eq!(Rate::new(2,1).unwrap().elapsed(u64::MAX), Err(Error::Exhausted));
-    assert_eq!(after(u64::MAX-1,1), Ok(u64::MAX));
-    assert_eq!(after(u64::MAX,1), Err(Error::Exhausted));
-    assert_eq!(after(0,0), Err(Error::NotFuture));
+    for (n, d) in [(0, 1), (1, 0), (0, 0), (6, 4)] {
+      assert_eq!(Rate::new(n, d), Err(Error::Rate));
+    }
+    assert_eq!(Rate::new(2, 3).unwrap().elapsed(7), Ok((4, 2)));
+    assert_eq!(Rate::new(2, 1).unwrap().elapsed(u64::MAX), Err(Error::Exhausted));
+    assert_eq!(after(u64::MAX - 1, 1), Ok(u64::MAX));
+    assert_eq!(after(u64::MAX, 1), Err(Error::Exhausted));
+    assert_eq!(after(0, 0), Err(Error::NotFuture));
   }
   #[test]
   fn ties_and_reuse() {
     let mut q = Schedule::<4>::default();
-    let last = q.insert(0,2,0,0).unwrap();
-    let third = q.insert(0,1,2,0).unwrap();
-    let second = q.insert(0,1,1,3).unwrap();
-    let first = q.insert(0,1,1,2).unwrap();
-    assert_eq!(q.insert(0,1,1,2), Err(Error::Full));
+    let last = q.insert(0, 2, 0, 0).unwrap();
+    let third = q.insert(0, 1, 2, 0).unwrap();
+    let second = q.insert(0, 1, 1, 3).unwrap();
+    let first = q.insert(0, 1, 1, 2).unwrap();
+    assert_eq!(q.insert(0, 1, 1, 2), Err(Error::Full));
     assert_eq!(q.pop(0), None);
     assert_eq!(q.pop(1), Some(first));
-    let tied = q.insert(0,1,1,3).unwrap();
-    assert_eq!(tied.ordinal,5);
-    for key in [second,tied,third,last] { assert_eq!(q.pop(2),Some(key)); }
+    let tied = q.insert(0, 1, 1, 3).unwrap();
+    assert_eq!(tied.ordinal, 5);
+    for key in [second, tied, third, last] {
+      assert_eq!(q.pop(2), Some(key));
+    }
     q.last = u64::MAX;
-    assert_eq!(q.insert(1,1,0,0), Err(Error::Exhausted));
+    assert_eq!(q.insert(1, 1, 0, 0), Err(Error::Exhausted));
   }
 }

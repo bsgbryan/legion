@@ -50,20 +50,20 @@ pub struct Knowledge {
 impl Knowledge {
   /// Record the scheduled perception, even when reporting is omitted.
   pub fn witness_collapse(&mut self) {
-    self.witness = Belief { condition: Condition::Impassable, source: Source::Direct,
-                            observed: 10, learned: 10 };
+    self.witness =
+      Belief { condition: Condition::Impassable, source: Source::Direct, observed: 10, learned: 10 };
   }
   /// Reserve the only delivery slot after perception at 10.
   #[inline(never)]
   #[must_use]
   pub fn send_warning(&mut self) -> bool {
-    self.witness.condition == Condition::Impassable && self.report.send(10,12,Warning).is_ok()
+    self.witness.condition == Condition::Impassable && self.report.send(10, 12, Warning).is_ok()
   }
   /// Deliver once. The original observation time survives the trip.
   pub fn receive(&mut self, tick: u64) -> bool {
     let Some(Warning) = self.report.deliver(tick) else { return false };
-    self.operator = Belief { condition: Condition::Impassable, source: Source::Witness,
-                             observed: 10, learned: tick };
+    self.operator =
+      Belief { condition: Condition::Impassable, source: Source::Witness, observed: 10, learned: tick };
     true
   }
   /// Decide once at 13; a hold suppresses rather than postpones the choice.
@@ -80,16 +80,16 @@ mod tests {
     let mut k = Knowledge::default();
     assert!(!k.send_warning());
     k.witness_collapse();
-    assert!(!k.requests_help(13,false));
+    assert!(!k.requests_help(13, false));
     assert!(k.send_warning());
     assert!(!k.send_warning());
     assert!(!k.receive(11));
-    assert_eq!(k.operator,Belief::default());
+    assert_eq!(k.operator, Belief::default());
     assert!(k.receive(12));
     assert!(!k.receive(12));
-    assert_eq!((k.operator.observed,k.operator.learned,k.operator.source),(10,12,Source::Witness));
-    assert!(k.requests_help(13,false));
-    assert!(!k.requests_help(13,true));
-    assert!(!k.requests_help(14,false));
+    assert_eq!((k.operator.observed, k.operator.learned, k.operator.source), (10, 12, Source::Witness));
+    assert!(k.requests_help(13, false));
+    assert!(!k.requests_help(13, true));
+    assert!(!k.requests_help(14, false));
   }
 }

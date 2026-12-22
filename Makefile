@@ -3,9 +3,9 @@ strict := -D warnings -D missing_docs
 host := $(strict) -D linker-messages
 wasm := wasm32-unknown-unknown
 arm := aarch64-unknown-none-softfloat
-.PHONY: test test_licensing test_unit test_targets test_conformance test_composition test_discovery test_manifest test_protocol test_authoring test_specialization
+.PHONY: test test_licensing test_unit test_targets test_conformance test_composition test_discovery test_manifest test_protocol test_authoring test_specialization test_world
 
-test: test_licensing test_unit test_targets test_conformance test_composition test_discovery test_manifest test_protocol test_authoring test_specialization
+test: test_licensing test_unit test_targets test_conformance test_composition test_discovery test_manifest test_protocol test_authoring test_specialization test_world
 
 test_licensing:
 	python3 -B tests/audit.py -v
@@ -72,3 +72,29 @@ test_specialization:
 	RUSTFLAGS="$(host)" cargo run --locked -p legion-compiler --example specialize
 	python3 -B tests/specialization.py
 	bun tests/specialization.ts
+
+# Test-only probes. Keep a named positive control for each stripped native path.
+ferry := target/phase29
+ferry_flags := --edition=2024 $(strict) -O -Cpanic=abort -Ccodegen-units=1
+ferry_lib := $(ferry_flags) --crate-name legion_gameplay --crate-type rlib -Cembed-bitcode=yes crates/gameplay/src/lib.rs
+ferry_probe := $(ferry_flags) -Clto=fat tests/ferry.rs
+ferry_native := $(ferry_probe) -Dlinker-messages --extern legion_gameplay=$(ferry)/libgameplay.rlib
+ferry_wasm := $(ferry_probe) --target $(wasm) --crate-type cdylib -Cstrip=symbols --extern legion_gameplay=$(ferry)/libgameplay_wasm.rlib
+ferry_full := --cfg reporting --cfg viewer --cfg controller
+
+test_world:
+	mkdir -p $(ferry)
+	rustc -Vv
+	rustc $(ferry_lib) -Dlinker-messages -o $(ferry)/libgameplay.rlib
+	rustc $(ferry_lib) --target $(arm) -o $(ferry)/libgameplay_arm.rlib
+	rustc $(ferry_lib) --target $(wasm) -o $(ferry)/libgameplay_wasm.rlib
+	rustc $(ferry_native) $(ferry_full) --cfg benchmark -o $(ferry)/bench
+	$(ferry)/bench
+	rustc $(ferry_native) $(ferry_full) -o $(ferry)/full
+	rustc $(ferry_native) --cfg reporting -o $(ferry)/quiet
+	rustc $(ferry_native) -o $(ferry)/silent
+	rustc $(ferry_wasm) $(ferry_full) -o $(ferry)/full.wasm
+	rustc $(ferry_wasm) --cfg reporting -o $(ferry)/quiet.wasm
+	rustc $(ferry_wasm) -o $(ferry)/silent.wasm
+	tsc --strict --noEmit --target es2022 --module esnext --moduleResolution bundler tests/ferry.ts
+	bun tests/ferry.ts

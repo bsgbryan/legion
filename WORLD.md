@@ -2,7 +2,7 @@
 
 Save the island at tick 11. The operator still expects a quiet morning. Load it on another machine. At tick 12, who tells her about the bridge?
 
-**Contract design for 0.7.0, not implemented in 0.6.0.** Bryan Maynard approved the world model and the Ferry proof. This document specifies the proposed rules and independent acceptance vectors for that proof. “Must” describes a conformance requirement, not a test result. The numeric choices below belong to this fixture, not every world. No production ABI, save format, SDK, or change to [source v1 or LG26](FORMAT.md), [LAP](PROTOCOL.md) or the [village](SPECIALIZATION.md) is implied.
+**0.7.0 headless proof.** Bryan Maynard approved the world model and the Ferry proof. This document specifies the rules and independent acceptance vectors for that proof. “Must” describes a conformance requirement, not a test result. The numeric choices below belong to this fixture, not every world. No production ABI, save format, SDK, or change to [source v1 or LG26](FORMAT.md), [LAP](PROTOCOL.md) or the [village](SPECIALIZATION.md) is implied.
 
 ## 1. What must agree?
 
@@ -62,7 +62,7 @@ A pending report is durable state, not a host notification. Reserve the delivery
 
 ## 6. Participation
 
-A participation Composition describes requested relationships, not authorization. The host checks policy independently. Choose unattended, sealed read-only or participatory operation at session creation. Neither sealed mode accepts interventions. No observer is required. Views and action rights are separate. For this proof allow one exclusive controller of the operator’s decision channel and one independent permission to repair the crossing. A second exclusive claim fails `Occupied`, never preempts.
+A participation Composition describes requested relationships, not authorization. The host checks policy independently. Choose unattended, sealed read-only or participatory operation at session creation. Neither sealed mode accepts interventions. No observer is required. Views and action rights are separate. The proof reserves one lease per right, including each view. Revoke a reserved lease before assigning another or wait for its end. For this proof allow one exclusive controller of the operator’s decision channel and one independent permission to repair the crossing. A second exclusive claim fails `Occupied`, never preempts.
 
 A grant binds incarnation, world, principal, target, right, non-reused grant serial and half-open interval of target ticks `[first, end)`. Reject empty intervals, mismatches, expiry and revocation. Grant changes occur only at completed boundaries, before the next batch. Already accepted actions stand. On release or expiry resume autonomy without replacing the agent. Saving confers no access; restore needs fresh grants. Grant status alone has no effect on the Ferry: absent a permitted override, the operator acts autonomously. For observer reads use the completed tick for interval checks. Revocation prevents future reads; it cannot erase facts already disclosed.
 
@@ -149,7 +149,7 @@ Phase order on each tick: (1) apply intervention or latch the one-tick hold; (2)
 
 Controls: omit reporting and expect `1,2` only at 10, `110` thereafter, no due time, learning or help. Repair at 11 and expect `010` then `011` at 12 with help still requested at 13. Hold at 13 and expect no help ever, not a delayed request at 14. Combine both commands on their respective ticks and verify both effects. A passive viewer changes none of these sequences.
 
-## 12. Evidence required before calling this implemented
+## 12. Verification requirements
 
 1. **Unit:** table-driven phase and identity checks, zero, last valid and first invalid times, rejection without consumption, slot reuse and grant expiry on the exact boundary.
 2. **Integration:** all reporting, repair and hold combinations. Attach and remove views; compare permitted projections. Restore before and after delivery; verify no duplicate notification. Compare accepted inputs with a fresh authorized replay.
@@ -160,3 +160,19 @@ Controls: omit reporting and expect `1,2` only at 10, `110` thereafter, no due t
 7. **Specialization:** compare selected and omitted report, control and observation paths against positive controls. Inspect generated or linked evidence, imports, exports and dependencies, not just file sizes. Removing a viewer must not remove communication.
 
 The [island walkthrough](https://github.com/bsgbryan/legion/wiki/Validation#the-island-experiment) adds later host and perspective checks. They do not belong in a claim about the headless fixture.
+
+## Measured proof
+
+From a trusted checkout with [prerequisites](README.md#validation), run `make test_world` for the probes, `cargo test --locked -p legion-gameplay` for boundary, failure and stress cases, or `make test` for both plus the workspace gates. The owner uses a static schedule, no random draws and no model. Use separate `Epochs` issuers only for isolated hosts that cannot exchange live tokens. The host must own world registration and keep its issuer across restores. Commands are normalized by the host; the fixture does not authenticate users or store a replay archive.
+
+The [Rust harness](tests/ferry.rs) and [independent oracle](tests/ferry.ts) compare all 64 checkpoint bytes, event count, ordered tags and zero slack. Eight flag combinations × five allowances (1–4 and mixed) × 15 boundaries give 600 cases per profile and target. For each profile, transfer 600 records in each direction at the saved boundary and 560 through the next tick. Check the documented golden vector independently. Absence of a dock viewer is not absence of test instrumentation.
+
+| Profile | Named native paths checked by `nm` | Wasm bytes in one run |
+|---|---|---:|
+| full | Send, authorize command, project dock view | 11,144 |
+| quiet | Send only of those three | 6,770 |
+| silent | None of those three | 2,965 |
+
+These are linked test probes, not a general claim that arbitrary Rust has been stripped. WebAssembly checks behavior, zero imports, only the `ferry` function plus allowed memory metadata, and ≤16 KiB per probe. Bare-metal AArch64 is a library build, not execution. No production persistence, browser integration, graphics, audio or hardware validation.
+
+**Native baseline before setting budgets:** Darwin arm64, rustc 1.100.0-nightly c656540d6, optimized fat LTO, 1,000 warmups then median of five 100,000-operation batches. One run took 3.231 ms for explicit empty submission plus a four-phase turn (overwhelmingly idle), 0.562 ms for a permitted copied dock view and 1.708 ms for repeated tick-11 restores. Equivalent amortized rates: about 31, 178 and 59 million operations/s respectively, not tail latencies. Allow 100 ms per median batch as a coarse host regression ceiling, not a real-time deadline. Owner size 672 bytes (limit 1,024), logical staging value 96 bytes (limit 128), excluding stack temporaries, caller buffers and the epoch issuer. Bun 1.4.5 and TypeScript 5.7.3 on the same machine checked Wasm; no Wasm speed claim.

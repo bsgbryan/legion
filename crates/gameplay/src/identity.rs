@@ -30,12 +30,16 @@ pub enum Error {
 /// Fixed namespace registry. Retain registrations across session replacement.
 pub struct Registry<const N: usize>([Option<WorldId>; N]);
 impl<const N: usize> Default for Registry<N> {
-  fn default() -> Self { Self([None; N]) }
+  fn default() -> Self {
+    Self([None; N])
+  }
 }
 impl<const N: usize> Registry<N> {
   /// Register a new world once. A restore reuses its existing registration.
   pub fn register(&mut self, id: WorldId) -> Result<(), Error> {
-    if self.0.contains(&Some(id)) { return Err(Error::Duplicate); }
+    if self.0.contains(&Some(id)) {
+      return Err(Error::Duplicate);
+    }
     *self.0.iter_mut().find(|s| s.is_none()).ok_or(Error::Full)? = Some(id);
     Ok(())
   }
@@ -71,7 +75,10 @@ pub struct Handle {
 }
 
 #[derive(Clone, Copy, Default)]
-struct Slot { generation: u64, serial: Option<NonZeroU64> }
+struct Slot {
+  generation: u64,
+  serial: Option<NonZeroU64>,
+}
 
 /// Fixed-capacity live set. Lookups by durable name scan at most N slots.
 pub struct Objects<const N: usize> {
@@ -86,12 +93,14 @@ impl<const N: usize> Objects<N> {
     Self { world, epoch, last: 0, slots: [Slot::default(); N] }
   }
   /// Last committed serial, including retired objects.
-  pub fn high_water(&self) -> u64 { self.last }
+  pub fn high_water(&self) -> u64 {
+    self.last
+  }
   /// Reserve a reusable slot before committing the next persistent identity.
   pub fn create(&mut self) -> Result<(Object, Handle), Error> {
     let next = self.last.checked_add(1).ok_or(Error::Exhausted)?;
-    let slot = self.slots.iter().position(|s| s.serial.is_none() && s.generation < u64::MAX)
-      .ok_or(Error::Full)?;
+    let slot =
+      self.slots.iter().position(|s| s.serial.is_none() && s.generation < u64::MAX).ok_or(Error::Full)?;
     let serial = NonZeroU64::new(next).unwrap();
     self.slots[slot].generation += 1;
     self.slots[slot].serial = Some(serial);
@@ -103,15 +112,25 @@ impl<const N: usize> Objects<N> {
   }
   /// Resolve a persistent reference without consulting another world's slots.
   pub fn lookup(&self, object: Object) -> Result<Handle, Error> {
-    if object.world != self.world { return Err(Error::Foreign); }
-    if object.serial.get() > self.last { return Err(Error::Unknown); }
-    self.slots.iter().position(|s| s.serial == Some(object.serial))
-      .map(|i| self.handle(i)).ok_or(Error::Retired)
+    if object.world != self.world {
+      return Err(Error::Foreign);
+    }
+    if object.serial.get() > self.last {
+      return Err(Error::Unknown);
+    }
+    self
+      .slots
+      .iter()
+      .position(|s| s.serial == Some(object.serial))
+      .map(|i| self.handle(i))
+      .ok_or(Error::Retired)
   }
   /// Check incarnation and generation before accessing a live object.
   pub fn resolve(&self, handle: Handle) -> Result<Object, Error> {
     let slot = self.slots.get(handle.slot).ok_or(Error::Stale)?;
-    if self.handle(handle.slot) != handle { return Err(Error::Stale); }
+    if self.handle(handle.slot) != handle {
+      return Err(Error::Stale);
+    }
     Ok(Object { world: self.world, serial: slot.serial.ok_or(Error::Stale)? })
   }
   /// Release live storage only. Historical names never change meaning.
@@ -137,8 +156,13 @@ mod tests {
     let mut set = Objects::<1>::new(a, epochs.issue().unwrap());
     let mut other = Objects::<1>::new(a, epochs.issue().unwrap());
     let (_, foreign) = other.create().unwrap();
+    let mut previous = None;
     for i in 1..=100_000 {
       let (id, h) = set.create().unwrap();
+      if let Some(old) = previous {
+        assert_eq!(set.resolve(old), Err(Error::Stale));
+      }
+      previous = Some(h);
       assert_eq!(id.serial.get(), i);
       assert_eq!(set.lookup(id), Ok(h));
       assert_eq!(set.lookup(Object { world: b, ..id }), Err(Error::Foreign));
