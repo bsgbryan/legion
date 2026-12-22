@@ -7,6 +7,7 @@
 
 pub mod events;
 pub mod identity;
+pub mod participation;
 pub mod time;
 pub mod turn;
 
