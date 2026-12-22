@@ -6,6 +6,7 @@
 #![forbid(unsafe_code)]
 
 pub mod identity;
+pub mod time;
 
 // Exclusive destinations stay borrowed until commit or abandonment. This
 // guards local writes, not the caller's queue or concurrent readers.

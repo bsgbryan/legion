@@ -65,6 +65,7 @@ crates/core/src/tests.rs	core	MIT OR Apache-2.0	fe96d02fbb794892516e84ee209b37ef
 crates/gameplay/Cargo.toml	gameplay	metadata	-
 crates/gameplay/src/identity.rs	gameplay	MIT OR Apache-2.0	-
 crates/gameplay/src/lib.rs	gameplay	MIT OR Apache-2.0	-
+crates/gameplay/src/time.rs	gameplay	MIT OR Apache-2.0	-
 tests/audit.py	validation	MIT OR Apache-2.0	-
 tests/authoring.py	validation	MIT OR Apache-2.0	-
 tests/authoring.rs	validation	MIT OR Apache-2.0	-
