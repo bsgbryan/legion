@@ -6,7 +6,7 @@ Maybe nobody. Tomorrow morning she might still be expecting a quiet day.
 
 **Legion’s goal is to describe, compose, specialize and run simulated worlds independently of how anyone experiences them.** A game is one way in. You might watch an island for a year, spend a day living there, or never open a window at all. The ferry operator has plans either way.
 
-[Meet the islanders](ARCHITECTURE.md#a-world-without-a-player) · [What we’d test first](https://github.com/bsgbryan/legion/wiki/Validation#the-island-experiment)
+[Meet Captain Mira](MIRA.md) · [A world without a player](ARCHITECTURE.md#a-world-without-a-player) · [What we’d test first](https://github.com/bsgbryan/legion/wiki/Validation#the-island-experiment)
 
 **Today, 0.7.0** runs a headless [Ferry experiment](#070--the-message-in-the-save-file) and compiles selected village mechanics to native Rust and WebAssembly. The island is the destination, not a demo you can launch yet. Here’s a smaller example of how we want authoring to feel.
 
