@@ -8,6 +8,7 @@
 pub mod events;
 pub mod identity;
 pub mod knowledge;
+pub mod observation;
 pub mod participation;
 pub mod time;
 pub mod turn;
