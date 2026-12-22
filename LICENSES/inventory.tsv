@@ -64,6 +64,7 @@ crates/core/src/runner.rs	core	MIT OR Apache-2.0	8f244e27ba675b12c531067ca90e931
 crates/core/src/tests.rs	core	MIT OR Apache-2.0	fe96d02fbb794892516e84ee209b37ef993aa3463baa011a15ec04cba6cab04d
 crates/gameplay/Cargo.toml	gameplay	metadata	-
 crates/gameplay/src/capacity.rs	gameplay	MIT OR Apache-2.0	-
+crates/gameplay/src/checkpoint.rs	gameplay	MIT OR Apache-2.0	-
 crates/gameplay/src/events.rs	gameplay	MIT OR Apache-2.0	-
 crates/gameplay/src/identity.rs	gameplay	MIT OR Apache-2.0	-
 crates/gameplay/src/knowledge.rs	gameplay	MIT OR Apache-2.0	-

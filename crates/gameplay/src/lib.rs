@@ -6,6 +6,7 @@
 #![forbid(unsafe_code)]
 
 pub mod capacity;
+pub mod checkpoint;
 pub mod events;
 pub mod identity;
 pub mod knowledge;
