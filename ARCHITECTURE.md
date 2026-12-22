@@ -174,7 +174,9 @@ A road over a stream and a path under it may occupy the same square on a map. Pr
 
 **Scale three things separately.** Fewer sparks change presentation. A faster search needs evidence that it preserves required answers. Fewer residents change the world. If a host cannot fit its required state, explain the shortfall rather than quietly evicting the ferry operator.
 
-### What Phase 29 needs to settle
+### The Phase 29 contract
+
+[The Ferry](WORLD.md) turns the example into a design with exact event order, failure scopes, permitted views and a portable checkpoint candidate. Its acceptance vectors are expected results, not implementation evidence.
 
 Before a host SDK fixes the wrong assumptions in place, specify identity and grant lifetimes, ordering of simultaneous actions, simulation time and pause policy, capacity and exhaustion, observation filters, checkpoint compatibility and recovery. Include a no-viewer case and a denied action for every proposed control path. The existing source, LG26, LAP and fixture exports do not acquire new semantics from this proposal.
 

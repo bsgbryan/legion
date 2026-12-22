@@ -20,6 +20,10 @@ For this game: **one set of rules, two ways to play.** Native Rust on [HOS](http
 
 [Follow the crystal from idea to tests →](https://github.com/bsgbryan/legion/wiki/Compositions)
 
+## Phase 29 design · The message in the save file
+
+Pause the island just before the ferry operator hears the news. Move the save to another machine. What has to travel with her for the warning to arrive? [Inspect the proposed 64-byte checkpoint](WORLD.md#10-ferry-checkpoint-candidate-f291). One missing byte can leave a perfectly plausible morning with the wrong afternoon. This is a specification and test vector, not a playable release.
+
 ## 0.6.0 · The disappearing blacksmith
 
 Suppose you’re making a little adventure game. You’ve spent the afternoon playtesting it, and you’ve come to a decision: weapons are more fun when they don’t break.
