@@ -8,6 +8,7 @@
 pub mod capacity;
 pub mod checkpoint;
 pub mod events;
+pub mod ferry;
 pub mod identity;
 pub mod knowledge;
 pub mod observation;
