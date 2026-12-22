@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! Checked, allocation-free village transitions. A failed transition returns
+//! Checked, allocation-free village transitions and headless world primitives. A failed transition returns
 //! `false` without writes. Flags use 0/1. `capacity` confirms that the caller
 //! has reserved all required output slots for the duration of the call.
 #![no_std]
 #![forbid(unsafe_code)]
+
+pub mod identity;
 
 // Exclusive destinations stay borrowed until commit or abandonment. This
 // guards local writes, not the caller's queue or concurrent readers.
