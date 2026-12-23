@@ -14,28 +14,37 @@ const REDUCED: &str = "// SPDX-License-Identifier: MIT OR Apache-2.0\n\
   /// Headless captain without learned attachment.\n\
   pub type Captain = legion_gameplay::river::River<false>;\n";
 
+const CURIOUS: &str = "// SPDX-License-Identifier: MIT OR Apache-2.0\n\
+  /// Testimony and attachment.\n\
+  pub type Captain = legion_gameplay::river::curiosity::Curious<true>;\n";
+const EXPLORER: &str = "// SPDX-License-Identifier: MIT OR Apache-2.0\n\
+  /// Testimony without attachment.\n\
+  pub type Captain = legion_gameplay::river::curiosity::Curious<false>;\n";
+
 fn reject(reason: &'static str, subject: &str) -> Diagnostic {
   Diagnostic { path: "river".into(), reason, subject: subject.into() }
 }
 
-/// Return complete, deterministic `include!` source for `full`, `no_attachment`
+/// Return complete, deterministic `include!` source for `full`, `no_attachment`, `curious`, `explorer`
 /// or `omitted`. The last selects no graph, storage or gameplay reference.
 /// Unknown profiles and unsupported bindings fail before any source is returned.
 pub fn emit(profile: &str) -> Result<&'static str, Diagnostic> {
-  let attachment = match profile {
-    "full" => true,
-    "no_attachment" => false,
+  let (attachment, curious) = match profile {
+    "full" => (true, false),
+    "curious" => (true, true),
+    "explorer" => (false, true),
+    "no_attachment" => (false, false),
     "omitted" => return Ok(""),
     _ => return Err(reject("unknown river profile", profile)),
   };
-  let definitions = river::definitions(attachment);
-  let plan = validate(&definitions, &[], &river::instance(), &river::environment())?;
-  lower(&plan, attachment)
+  let definitions = river::selected(attachment, curious);
+  let plan = validate(&definitions, &[], &river::selection(curious), &river::environment())?;
+  lower(&plan, attachment, curious)
 }
 
 // Validation checks internal consistency. A valid Composition can still ask
-// for a shape that neither of the two compiled River types implements.
-fn lower(plan: &Plan<'_>, attachment: bool) -> Result<&'static str, Diagnostic> {
+// for a shape that none of the compiled river types implements.
+fn lower(plan: &Plan<'_>, attachment: bool, curious: bool) -> Result<&'static str, Diagnostic> {
   let root = &plan.root;
   if plan.order != ["river/Input", "river/Sense", "river/Deliver", "river/Decide"]
     || plan.cost.work != 4
@@ -44,9 +53,9 @@ fn lower(plan: &Plan<'_>, attachment: bool) -> Result<&'static str, Diagnostic> 
     return Err(reject("unsupported river schedule", root.definition.name));
   }
   let phases: [(&str, &[&str]); 4] = [
-    ("Input", &[]),
+    ("Input", if curious { &["freshness"] } else { &[] }),
     ("Sense", &["places", "memories", "expectations"]),
-    ("Deliver", &[]),
+    ("Deliver", if curious { &["accounts"] } else { &[] }),
     ("Decide", &["intentions", "activities"]),
   ];
   for (name, arguments) in phases {
@@ -69,13 +78,20 @@ fn lower(plan: &Plan<'_>, attachment: bool) -> Result<&'static str, Diagnostic> 
   if attachment {
     expected.push(("Develop an Attachment", None));
   }
+  if curious {
+    expected.extend([
+      ("Receive an Account", Some(("accounts", 1))),
+      ("Wonder About Something", Some(("freshness", 24))),
+      ("Investigate a Question", None),
+    ]);
+  }
   expected.extend([
     ("Time of Her Own", Some(("activities", 1))),
     ("Make and Reconsider an Intention", Some(("intentions", 1))),
   ]);
   if root.definition.name != "Evening Drift"
     || root.children.len() != expected.len()
-    || root.values.len() != 5
+    || root.values.len() != if curious { 7 } else { 5 }
     || root.roles.get("person") != Some(&"captain")
   {
     return Err(reject("unsupported river root", root.definition.name));
@@ -96,9 +112,15 @@ fn lower(plan: &Plan<'_>, attachment: bool) -> Result<&'static str, Diagnostic> 
     }
   }
   let selected = root.definition.requires.contains(&State::Component("person", "attachment"));
+  let canonical = river::selected(attachment, curious);
+  if canonical.last() != Some(root.definition)
+    || root.children.iter().zip(&canonical).any(|(part, def)| part.definition != def)
+  {
+    return Err(reject("unsupported river contract", root.definition.name));
+  }
   match (attachment, selected) {
-    (true, true) => Ok(FULL),
-    (false, false) => Ok(REDUCED),
+    (true, true) => Ok(if curious { CURIOUS } else { FULL }),
+    (false, false) => Ok(if curious { EXPLORER } else { REDUCED }),
     _ => Err(reject("inconsistent river selection", "attachment")),
   }
 }
@@ -124,6 +146,22 @@ mod tests {
   }
 
   #[test]
+  fn curiosity_needs_the_reviewed_access_contract() {
+    assert_eq!(emit("curious"), Ok(CURIOUS));
+    assert_eq!(emit("explorer"), Ok(EXPLORER));
+    let mut defs = river::selected(true, true);
+    let Behavior::Native(deliver) = &mut defs.last_mut().unwrap().rules[2].behavior else {
+      panic!()
+    };
+    deliver.writes.pop();
+    let plan = validate(&defs, &[], &river::selection(true), &river::environment()).unwrap();
+    assert_eq!(
+      lower(&plan, true, true),
+      Err(reject("unsupported river contract", "Evening Drift"))
+    );
+  }
+
+  #[test]
   fn no_fallback_or_source_injection() {
     for invalid in ["", "FULL", "full ", "full; panic!()", "../omitted"] {
       assert_eq!(emit(invalid), Err(reject("unknown river profile", invalid)));
@@ -137,7 +175,7 @@ mod tests {
     let (first, rest) = rules.split_at_mut(1);
     std::mem::swap(&mut first[0].behavior, &mut rest[0].behavior);
     let plan = validate(&defs, &[], &river::instance(), &river::environment()).unwrap();
-    assert_eq!(lower(&plan, true), Err(reject("unsupported river action", "Input")));
+    assert_eq!(lower(&plan, true, false), Err(reject("unsupported river action", "Input")));
   }
 
   #[test]
@@ -145,9 +183,12 @@ mod tests {
     let defs = river::definitions(true);
     let mut instance = river::instance();
     let plan = validate(&defs, &[], &instance, &river::environment()).unwrap();
-    assert_eq!(lower(&plan, false), Err(reject("unsupported river root", "Evening Drift")));
+    assert_eq!(lower(&plan, false, false), Err(reject("unsupported river root", "Evening Drift")));
     instance.roles[0].1 = "another person";
     let rebound = validate(&defs, &[], &instance, &river::environment()).unwrap();
-    assert_eq!(lower(&rebound, true), Err(reject("unsupported river root", "Evening Drift")));
+    assert_eq!(
+      lower(&rebound, true, false),
+      Err(reject("unsupported river root", "Evening Drift"))
+    );
   }
 }

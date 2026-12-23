@@ -9,6 +9,20 @@ use crate::{
 };
 use core::task::Poll;
 
+#[path = "curiosity.rs"]
+pub mod curiosity;
+
+// A zero-sized implementation keeps River independent of testimony and its storage.
+trait Interest {
+  fn begin(&mut self, _tick: u64) {}
+  fn notice(&mut self, _place: u8, _light: bool, _clear: bool) {}
+  fn deliver(&mut self, _tick: u64, _frame: Frame) {}
+  fn question(&self) -> Option<u8> {
+    None
+  }
+}
+impl Interest for () {}
+
 /// Environment sample for one tick. False means absent, not a request to toggle.
 /// The caller owns the sample; `submit` copies it. Safety and closures are local notices.
 #[derive(Clone, Copy, Default, Debug)]
@@ -104,7 +118,7 @@ fn learn_attachment(value: &mut u8, light: bool, clear: bool) {
 }
 
 #[inline(never)]
-fn choose<const A: bool>(life: &Life, frame: Frame) -> Option<u8> {
+fn choose<const A: bool>(life: &Life, frame: Frame, question: Option<u8>) -> Option<u8> {
   let mut best = None;
   let mut score = 0;
   let mut novel = None;
@@ -125,7 +139,7 @@ fn choose<const A: bool>(life: &Life, frame: Frame) -> Option<u8> {
       score = interest;
     }
   }
-  best.or(novel)
+  best.or_else(|| question.filter(|p| frame.closed & (1 << p) == 0)).or(novel)
 }
 
 #[derive(Default)]
@@ -143,7 +157,12 @@ impl Trace {
 }
 
 impl Life {
-  fn notice<const A: bool>(&mut self, frame: Frame, trace: &mut Trace) -> bool {
+  fn notice<const A: bool>(
+    &mut self,
+    frame: Frame,
+    trace: &mut Trace,
+    interest: &mut impl Interest,
+  ) -> bool {
     // Listening competes with incidental light, not navigation or duty signals.
     if self.activity != Landed || (frame.exchange_accepted && frame.speaking) {
       return true;
@@ -151,6 +170,7 @@ impl Life {
     let Some(light) = sense(self.position, frame.water) else { return true };
     let Some(bit) = recognition(self.position) else { return false };
     self.record::<A>(bit, light, frame.clear);
+    interest.notice(self.position, light, frame.clear);
     trace.push(5)
   }
 
@@ -205,7 +225,13 @@ impl Life {
     self.activity = if evening { Settled } else { Free };
   }
 
-  fn decide<const A: bool>(&mut self, frame: Frame, duty: Option<u8>, trace: &mut Trace) -> bool {
+  fn decide<const A: bool>(
+    &mut self,
+    frame: Frame,
+    duty: Option<u8>,
+    trace: &mut Trace,
+    question: Option<u8>,
+  ) -> bool {
     // Priority at the last decision boundary, including before the first motion.
     // A trip in progress always has a safe powered recall edge in this fixture.
     let travelling = matches!(self.activity, Committed | Powered | Drifting | Landed);
@@ -237,7 +263,7 @@ impl Life {
     }
     match self.activity {
       Free | Waiting => {
-        if let Some(target) = choose::<A>(self, frame) {
+        if let Some(target) = choose::<A>(self, frame, question) {
           self.activity = Committed;
           self.target = target;
           trace.push(1)
@@ -302,13 +328,22 @@ impl<const A: bool> River<A> {
   }
   /// Spend a positive allowance on at most four phases. Pending requires resume only.
   pub fn resume(&mut self, allowance: u32) -> Result<Poll<u64>, TurnError> {
-    self.turn.resume(allowance, |_, frame, phase| match phase {
+    self.advance(allowance, &mut ())
+  }
+  fn advance(
+    &mut self,
+    allowance: u32,
+    interest: &mut impl Interest,
+  ) -> Result<Poll<u64>, TurnError> {
+    self.turn.resume(allowance, |tick, frame, phase| match phase {
       Phase::Input => {
+        interest.begin(tick);
         self.duty = None;
         true
       }
-      Phase::Sense => self.life.notice::<A>(frame, &mut self.trace),
+      Phase::Sense => self.life.notice::<A>(frame, &mut self.trace, interest),
       Phase::Deliver => {
+        interest.deliver(tick, frame);
         self.duty = if frame.informed && frame.emergency {
           Some(7)
         } else if frame.obligation {
@@ -320,7 +355,9 @@ impl<const A: bool> River<A> {
         };
         true
       }
-      Phase::Decide => self.life.decide::<A>(frame, self.duty, &mut self.trace),
+      Phase::Decide => {
+        self.life.decide::<A>(frame, self.duty, &mut self.trace, interest.question())
+      }
     })
   }
   /// Copy a completed public projection. The host must authorize its use separately.

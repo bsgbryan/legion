@@ -72,6 +72,7 @@ crates/gameplay/Cargo.toml	gameplay	metadata	-
 crates/gameplay/examples/evening.rs	gameplay	MIT OR Apache-2.0	-
 crates/gameplay/src/capacity.rs	gameplay	MIT OR Apache-2.0	-
 crates/gameplay/src/checkpoint.rs	gameplay	MIT OR Apache-2.0	-
+crates/gameplay/src/curiosity.rs	gameplay	MIT OR Apache-2.0	-
 crates/gameplay/src/events.rs	gameplay	MIT OR Apache-2.0	-
 crates/gameplay/src/ferry.rs	gameplay	MIT OR Apache-2.0	-
 crates/gameplay/src/geography.rs	gameplay	MIT OR Apache-2.0	-

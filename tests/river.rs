@@ -3,6 +3,7 @@
 #![cfg_attr(target_arch = "wasm32", no_std)]
 
 include!(env!("RIVER_SOURCE"));
+const SIZE: usize = if cfg!(curious) { 104 } else { 80 };
 
 #[cfg(target_arch = "wasm32")]
 #[panic_handler]
@@ -12,13 +13,31 @@ fn panic(_: &core::panic::PanicInfo) -> ! {
 
 #[cfg(not(omitted))]
 mod selected {
-  use super::Captain;
+  use super::{Captain, SIZE};
   use core::task::Poll;
+  #[cfg(curious)]
+  use legion_gameplay::river::curiosity::Account;
+  #[cfg(all(curious, not(target_arch = "wasm32")))]
+  use legion_gameplay::river::curiosity::OfferError;
   use legion_gameplay::{geography::Conditions, identity::WorldId, river::Frame};
 
   // Case 0: lit Willow, then cloud and changed current. Case 1 delays dusk.
   // Case 2 keeps the sky cloudy, all lights off and the current unchanged.
   fn frame(case: u8, tick: u8) -> Frame {
+    // Begin with exactly the same missed Reach visit. Change only the account,
+    // opportunity to hear it, or evidence available on subsequent visits.
+    if case >= 9 {
+      let mut f = frame(6, tick);
+      if tick == 6 {
+        f.exchange_accepted = true;
+        f.speaking = case != 10;
+      }
+      if tick > 6 {
+        f.clear = case != 12 || tick > 12;
+        f.water.lit = if case == 9 || tick > 12 { 1 << 2 } else { 0 };
+      }
+      return f;
+    }
     let elapsed = tick.saturating_sub(if case == 1 { 3 } else { 0 });
     let clear = case != 2 && elapsed <= 6;
     // Hold the first Reach visit fixed; vary visibility or the overlap with speech.
@@ -52,6 +71,17 @@ mod selected {
     }
   }
 
+  fn submit(c: &mut Captain, case: u8, tick: u8) {
+    let f = frame(case, tick);
+    #[cfg(curious)]
+    if case >= 9 && tick == 5 {
+      let account = Account { speaker: 7, place: if case == 11 { 3 } else { 2 }, observed: 5 };
+      c.offer(tick.into(), f, account, 6).unwrap();
+      return;
+    }
+    c.submit(tick.into(), f).unwrap();
+  }
+
   fn finish(captain: &mut Captain, tick: u64, budget: u8) {
     for turn in 0..64 {
       let allowance = if budget == 0 { 1 + turn % 4 } else { u32::from(budget) };
@@ -63,23 +93,23 @@ mod selected {
     panic!("river tick exceeded 64 resumes")
   }
 
-  pub(super) fn run([case, budget, end, start]: [u8; 4], src: &[u8]) -> [u8; 88] {
-    assert!(case <= 8 && start <= end && end <= 24);
+  pub(super) fn run([case, budget, end, start]: [u8; 4], src: &[u8]) -> [u8; SIZE + 8] {
+    assert!(case <= if cfg!(curious) { 13 } else { 8 } && start <= end && end <= 24);
     let mut captain = Captain::new(WorldId::MIN);
     if start != 0 {
       captain.restore(src).unwrap();
       assert_eq!(captain.save().unwrap().as_slice(), src);
     }
     for tick in start + 1..=end {
-      captain.submit(tick.into(), frame(case, tick)).unwrap();
+      submit(&mut captain, case, tick);
       finish(&mut captain, tick.into(), budget);
     }
-    let mut out = [0; 88];
-    out[..80].copy_from_slice(&captain.save().unwrap());
+    let mut out = [0; SIZE + 8];
+    out[..SIZE].copy_from_slice(&captain.save().unwrap());
     let events = captain.events().unwrap();
     assert!(events.len() <= 7);
-    out[80] = events.len() as u8;
-    out[81..81 + events.len()].copy_from_slice(events);
+    out[SIZE] = events.len() as u8;
+    out[SIZE + 1..SIZE + 1 + events.len()].copy_from_slice(events);
     out
   }
 
@@ -96,7 +126,7 @@ mod selected {
       for _ in 0..count {
         let mut captain = Captain::new(WorldId::MIN);
         for tick in 1..=18 {
-          captain.submit(tick.into(), black_box(frame(0, tick))).unwrap();
+          submit(&mut captain, black_box(if cfg!(curious) { 12 } else { 0 }), tick);
           finish(&mut captain, tick.into(), 4);
           black_box(captain.events().unwrap());
         }
@@ -117,6 +147,19 @@ mod selected {
         let mut sample = frame(0, tick);
         sample.exchange_accepted = true;
         sample.speaking = cycle % 2 == 0;
+        #[cfg(curious)]
+        if tick == 1 {
+          let a = Account { speaker: 9, place: 2, observed: n };
+          captain.offer(n, sample, a, n + 1).unwrap();
+        } else {
+          if tick == 2 {
+            let a = Account { speaker: 9, place: 3, observed: n };
+            assert_eq!(captain.offer(n, sample, a, n + 1), Err(OfferError::Occupied));
+            sample.speaking = false;
+          }
+          captain.submit(n, sample).unwrap();
+        }
+        #[cfg(not(curious))]
         captain.submit(n, sample).unwrap();
         assert!(captain.submit(n, frame(0, tick)).is_err());
         finish(&mut captain, n, 1);
@@ -126,7 +169,7 @@ mod selected {
       }
       let save = captain.save().unwrap();
       assert_eq!(u64::from_le_bytes(save[21..29].try_into().unwrap()), (cycle + 1) * 18);
-      assert!(captain.restore(&save[..79]).is_err());
+      assert!(captain.restore(&save[..SIZE - 1]).is_err());
       assert_eq!(captain.save().unwrap(), save);
       captain.restore(&save).unwrap();
     }
@@ -137,8 +180,8 @@ mod selected {
 use selected::run;
 
 #[cfg(omitted)]
-fn run(_: [u8; 4], _: &[u8]) -> [u8; 88] {
-  [0; 88]
+fn run(_: [u8; 4], _: &[u8]) -> [u8; SIZE + 8] {
+  [0; SIZE + 8]
 }
 
 /// Return one little-endian word of the save and length-prefixed event trace.
@@ -158,9 +201,16 @@ pub extern "C" fn river(
   h: u64,
   i: u64,
   j: u64,
+  #[cfg(curious)] k: u64,
+  #[cfg(curious)] l: u64,
+  #[cfg(curious)] m: u64,
 ) -> u64 {
-  let mut src = [0; 80];
-  for (part, word) in src.chunks_exact_mut(8).zip([a, b, c, d, e, f, g, h, i, j]) {
+  let mut src = [0; SIZE];
+  #[cfg(curious)]
+  let words = [a, b, c, d, e, f, g, h, i, j, k, l, m];
+  #[cfg(not(curious))]
+  let words = [a, b, c, d, e, f, g, h, i, j];
+  for (part, word) in src.chunks_exact_mut(8).zip(words) {
     part.copy_from_slice(&word.to_le_bytes());
   }
   let out = run(header.to_le_bytes(), &src);
@@ -177,10 +227,10 @@ fn main() {
     return;
   }
   let mut input = Vec::new();
-  std::io::stdin().take(84 * 2048 + 1).read_to_end(&mut input).unwrap();
-  assert_eq!(input.len() % 84, 0);
+  std::io::stdin().take((SIZE as u64 + 4) * 2048 + 1).read_to_end(&mut input).unwrap();
+  assert_eq!(input.len() % (SIZE + 4), 0);
   let mut out = std::io::stdout().lock();
-  for record in input.chunks_exact(84) {
+  for record in input.chunks_exact(SIZE + 4) {
     out.write_all(&run(record[..4].try_into().unwrap(), &record[4..])).unwrap();
   }
 }

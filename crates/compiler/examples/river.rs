@@ -14,7 +14,7 @@ fn main() -> ExitCode {
   let Some(name) =
     profile.as_deref().and_then(|arg| arg.to_str()).filter(|_| args.next().is_none())
   else {
-    eprintln!("usage: river <full|no_attachment|omitted>");
+    eprintln!("usage: river <full|no_attachment|curious|explorer|omitted>");
     return ExitCode::FAILURE;
   };
   match legion_compiler::river::emit(name) {

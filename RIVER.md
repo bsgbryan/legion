@@ -85,9 +85,9 @@ Before adding the two sample fields the native owner measured 112 B. It now cost
 
 ## Something Worth Seeing · 0.9.0 contract
 
-What if someone mentions the light Mira missed? Bryan Maynard chose fallible testimony, curiosity before unguided exploration but after positive personal preferences, and a separate research checkpoint. This is the target contract for the extended fixture, not a change to River or an SDK. The unnamed speaker is not a new authored inhabitant.
+What if someone mentions the light Mira missed? Bryan Maynard chose fallible testimony, curiosity before unguided exploration but after positive personal preferences, and a separate research checkpoint. This is the contract for the extended fixture, not a change to River or an SDK. The unnamed speaker is not a new authored inhabitant.
 
-One trusted owner submits a copied Frame as before. When submitting tick T it may also reserve one Account: a nonzero local u8 speaker claims light at landing 1…3 at observation tick O (1 ≤ O ≤ T), to be spoken at D > T. This typed assertion need not be true. Never check the physical light to authenticate it. Age is measured since O, not receipt. An account is fresh for ages 0…23 ticks (four six-step example voyages, a fixture budget, not a clock schedule). Require D − O < 24. No deadline addition or wrap. One slot covers transit, receipt and investigation. Check turn/time, validity, replay, then occupancy before mutation. Reject O no newer than the last completed account’s observation, even from another source: this small fixture orders one stream, not multiple independent witnesses. A busy slot, even on its last boundary, rejects a competing reservation without consuming the tick; retry without it or send newer evidence later. Copy inputs remain caller-owned. No implicit queue.
+One trusted owner submits a copied Frame as before. When submitting tick T it may also reserve one Account: a nonzero local u8 speaker claims light at landing 1…3 at observation tick O (1 ≤ O ≤ T), to be spoken at D > T. This typed assertion need not be true. Never check the physical light to authenticate it. Age is measured since O, not receipt. An account is fresh for ages 0…23 ticks (four six-step example voyages, a fixture budget, not a clock schedule). Require D − O < 24. No deadline addition or wrap. One slot covers transit, receipt and investigation. Check turn/time, validity, occupancy, then replay before mutation. Reject O no newer than the last completed account’s observation, even from another source: this small fixture orders one stream, not multiple independent witnesses. A busy slot, even on its last boundary, rejects a competing reservation without consuming the tick; retry without it or send newer evidence later. Copy inputs remain caller-owned. No implicit queue.
 
 1. Input forgets a stale account before any choice. A fresh account heard on a previous boundary becomes a question: might I see that light? This disposition is specific to reports of interesting light, not a truth judgment.
 2. Sense retains the ordinary attention rule. Only an actual notice at the reported place can answer a question: light, or observed darkness under clear skies. Cloudy darkness, masking, listening, a different landing or mere arrival cannot. An answer concerns this visit, not the speaker’s honesty. Normal firsthand learning is unchanged.
@@ -109,3 +109,21 @@ Exactly 104 unaligned bytes. Offsets 0–79 follow RIV1 except magic RIV2. No mi
 | 96–103 | D, also actual receipt time when heard; zero when empty |
 
 O cannot exceed completed time. A retired O must precede it. Active records require valid identity, landing and chronology, freshness now and at D, and respectively D greater than, equal to or less than completed time. Restore only when idle; check length, revision/profile, world and structural invariants before replacement. No prior events on success; no mutation on error. Structural validity does not establish history. The single latest O subsumes older replay markers. RIV1 reserved bytes stay zero. No conversation transcript, speaker biography or viewer state is stored.
+
+### Selection and verification
+
+Use `river::selected(attachment, true)` with `river::selection(true)` for the three extra facets: Receive an Account, Wonder About Something and Investigate a Question. They share one logical slot. `Curious<A>` wraps the same four phases with a private interest handler. The old `River<A>` uses a zero-sized handler. The compiler emits closed aliases, not a new manifest format. `curious` selects both curiosity and attachment; `explorer` omits attachment. `full` and `no_attachment` retain their original RIV1 meanings. `omitted` still emits nothing. The test-only input is a four-byte header followed by a profile-sized save; output is the save and eight trace bytes. RIV2 uses 13 input words instead of 10. Do not mix probe signatures.
+
+Run `make test_river`. At case 9 the first visit teaches nothing, but the later claim leads to the Reach. In 10 the same speech opportunity goes silent and she explores Willow. Change the claim to Reeds (11), mask the answer with cloud then try again (12), or supply clear darkness (13). Compare the whole account suffix and subsequent route, not just the final dock. The positive claim in 11 need not reflect the original light. No camera or resident can read this diagnostic transport.
+
+Local pre-version-bump `make test`, macOS arm64, rustc 1.100.0-nightly c656540d6, same budgets and sampling as [the original proof](#measured-proof). RIV1 benchmarks use case 0; RIV2 uses case 12, including submission. These different workloads cannot isolate the cost of a question.
+
+| Profile | Owner | Save | Native median | Wasm probe | Boundaries per target | Cross-restores per direction |
+|---|---:|---:|---:|---:|---:|---:|
+| full | 128 B | 80 B | 1.888 ms | 6,336 B | 774 | 5,904 |
+| no_attachment | 128 B | 80 B | 1.613 ms | 7,134 B | 702 | 4,752 |
+| curious | 160 B | 104 B | 1.970 ms | 8,467 B | 1,170 | 8,406 |
+| explorer | 160 B | 104 B | 3.411 ms | 9,458 B | 1,098 | 7,254 |
+| omitted | none | none | not run | 189 B | none | none |
+
+Native linked controls check delivery, choice and learned attachment separately. Wasm checks imports, exports and behavior, not internal symbol absence. Each active profile runs 180,000 stress ticks and 10,000 save cycles; the extended profiles contend for the occupied slot and recover after silent delivery. A separate 1,000-cycle test hears reports, rejects repeated offers through expiry and restores the watermark. No physical board or browser timing claim.

@@ -15,7 +15,7 @@ function voyage(target: number, release: number, arrival: number): Boundary[] {
   return [[0, target, 1], [release, target, 2], [release, target, 3],
     [arrival, target, 4], [0, 0, 5, 6], dock]
 }
-function vectors(full: boolean): Boundary[][] {
+function vectors(full: boolean, curious: boolean): Boundary[][] {
   const willow = voyage(1, 4, 1)
   // The new current is a surprise on the second trip. Only after landing at 3
   // can the full captain deliberately release at 5 to get back to Willow.
@@ -24,13 +24,21 @@ function vectors(full: boolean): Boundary[][] {
   const reach = voyage(2, 5, 2)
   const masked = voyage(2, 5, 2)
   masked[4] = [0, 0, 6]
-  return [nights, [dock, dock, dock, ...nights],
+  const cases: Boundary[][] = [nights, [dock, dock, dock, ...nights],
     [...willow, ...voyage(2, 5, 2), ...voyage(3, 6, 3), dock, dock, dock, dock, dock, dock],
     [...reach, ...(full ? reach : willow)], [...masked, ...willow],
     [[0, 1, 1], [0, 0, 7], dock, dock, dock, dock],
     [...masked, ...willow], // Listening through the observation.
     [...reach, ...(full ? reach : willow)], // Speech ends just before it.
     [...reach, ...(full ? reach : willow)]] // Audible, no agreement.
+  if (curious) cases.push(
+    [...masked, ...reach], // Investigate and see the light.
+    [...masked, ...willow], // The account goes unheard.
+    [...masked, ...voyage(3, 6, 3)], // A different claim moves the trip.
+    [...masked, ...reach, ...reach], // Cloudy darkness leaves a question.
+    [...masked, ...reach], // Clear darkness answers without affection.
+  )
+  return cases
 }
 
 function check(actual: Uint8Array, expected: Uint8Array, label: string) {
@@ -38,22 +46,27 @@ function check(actual: Uint8Array, expected: Uint8Array, label: string) {
   for (let i = 0; i < expected.length; i++)
     if (actual[i] !== expected[i]) equal(actual[i], expected[i], `${label} byte ${i}`)
 }
+let size = 80
 function input(weather: number, budget: number, end: number, start = 0, save?: Uint8Array) {
-  const record = new Uint8Array(84)
+  const record = new Uint8Array(size + 4)
   record.set([weather, budget, end, start])
-  if (save) record.set(save.subarray(0, 80), 4)
+  if (save) record.set(save.subarray(0, size), 4)
   return record
 }
 function native(path: string, records: Uint8Array[]) {
-  const stdin = new Uint8Array(records.length * 84)
-  records.forEach((record, i) => stdin.set(record, i * 84))
+  const stride = size + 8
+  const stdin = new Uint8Array(records.length * (size + 4))
+  records.forEach((record, i) => stdin.set(record, i * (size + 4)))
   const result = Bun.spawnSync({ cmd: [path], stdin, timeout: 10000 })
   equal(result.exitCode, 0, path)
-  equal(result.stdout.length, records.length * 88, `${path} output`)
-  return records.map((_, i) => result.stdout.subarray(i * 88, i * 88 + 88))
+  equal(result.stdout.length, records.length * stride, `${path} output`)
+  return records.map((_, i) => result.stdout.subarray(i * stride, (i + 1) * stride))
 }
 
-for (const profile of ['full', 'no_attachment', 'omitted']) {
+for (const profile of ['full', 'no_attachment', 'curious', 'explorer', 'omitted']) {
+  const curious = profile === 'curious' || profile === 'explorer'
+  const attached = profile === 'full' || profile === 'curious'
+  size = curious ? 104 : 80
   const path = `target/river/${profile}`
   const bytes = await Bun.file(`${path}.wasm`).arrayBuffer()
   if (bytes.byteLength > 32768) throw new Error(`${profile}: Wasm exceeds 32 KiB`)
@@ -67,23 +80,23 @@ for (const profile of ['full', 'no_attachment', 'omitted']) {
   if (typeof probe !== 'function') throw new Error(`${profile}: missing river probe`)
   const wasm = (record: Uint8Array) => {
     const view = new DataView(record.buffer, record.byteOffset, record.byteLength)
-    const words = Array.from({ length: 10 }, (_, i) => view.getBigUint64(4 + i * 8, true))
-    const out = new Uint8Array(88)
+    const words = Array.from({ length: size / 8 }, (_, i) => view.getBigUint64(4 + i * 8, true))
+    const out = new Uint8Array(size + 8)
     const result = new DataView(out.buffer)
-    for (let i = 0; i < 11; i++) result.setBigUint64(i * 8, probe(view.getUint32(0, true), i, ...words), true)
+    for (let i = 0; i < size / 8 + 1; i++) result.setBigUint64(i * 8, probe(view.getUint32(0, true), i, ...words), true)
     return out
   }
   if (profile === 'omitted') {
     const request = input(0, 1, 8)
-    check(native(path, [request])[0], new Uint8Array(88), 'native omitted')
-    check(wasm(request), new Uint8Array(88), 'Wasm omitted')
+    check(native(path, [request])[0], new Uint8Array(size + 8), 'native omitted')
+    check(wasm(request), new Uint8Array(size + 8), 'Wasm omitted')
     console.log(`omitted: no captain output, ${bytes.byteLength} Wasm bytes`)
     continue
   }
 
   let boundaries = 0
   let restores = 0
-  for (const [weather, expected] of vectors(profile === 'full').entries()) {
+  for (const [weather, expected] of vectors(attached, curious).entries()) {
     const baseline = native(path, expected.map((_, i) => input(weather, 8, i + 1)))
     for (const budget of [1, 2, 3, 4, 0, 8]) {
       const requests = expected.map((_, i) => input(weather, budget, i + 1))
@@ -99,9 +112,24 @@ for (const profile of ['full', 'no_attachment', 'omitted']) {
         check(local[i].subarray(21, 29), clock, `${at} clock`)
         equal(local[i][29], position, `${at} position`)
         equal(local[i][30], target, `${at} target`)
-        check(local[i].subarray(80), Uint8Array.of(events.length, ...events, ...Array(7 - events.length).fill(0)), `${at} trace`)
+        check(local[i].subarray(size), Uint8Array.of(events.length, ...events, ...Array(7 - events.length).fill(0)), `${at} trace`)
         if (weather === 6 && tick <= 6)
           check(local[i].subarray(33, 75), new Uint8Array(42), `${at} no incidental learning`)
+        if (curious) {
+          const slot = new Uint8Array(24)
+          if (weather >= 9 && tick >= 5) {
+            slot[8] = 5 // Even a retired claim cannot be replayed.
+            const finished = weather === 10 ? 6 : weather === 12 ? 17 : 11
+            if (tick < finished) {
+              slot.set([tick === 5 ? 1 : tick === 6 ? 2 : 3, 7, weather === 11 ? 3 : 2])
+              slot[16] = 6
+            }
+            if (tick < 11) check(local[i].subarray(33, 75), new Uint8Array(42), `${at} no borrowed experience`)
+            const enjoyed = (weather === 9 && tick >= 11) || (weather === 12 && tick >= 17)
+            equal(local[i][37], enjoyed && attached ? 2 : 0, `${at} personal attachment`)
+          }
+          check(local[i].subarray(80, 104), slot, `${at} account`)
+        }
         check(local[i], baseline[i], `${at} native scheduling`)
         check(remote[i], baseline[i], `${at} Wasm`)
         boundaries++
