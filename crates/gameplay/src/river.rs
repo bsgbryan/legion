@@ -25,6 +25,10 @@ pub struct Frame {
   pub closed: u16,
   /// A standing commitment she has already accepted.
   pub obligation: bool,
+  /// An agreement to listen is active for this sample, not a transport duty.
+  pub exchange_accepted: bool,
+  /// Speech audible in that encounter now. Silence frees attention immediately.
+  pub speaking: bool,
   /// Ordinary crossing requested at the dock.
   pub passenger: bool,
   /// Currently responsible for ordinary service.
@@ -140,7 +144,8 @@ impl Trace {
 
 impl Life {
   fn notice<const A: bool>(&mut self, frame: Frame, trace: &mut Trace) -> bool {
-    if self.activity != Landed {
+    // Listening competes with incidental light, not navigation or duty signals.
+    if self.activity != Landed || (frame.exchange_accepted && frame.speaking) {
       return true;
     }
     let Some(light) = sense(self.position, frame.water) else { return true };
@@ -512,6 +517,79 @@ mod tests {
     assert_eq!(sealed.events(), Ok(&[6][..]));
     assert_eq!(sealed.life.recognized, 0);
     assert_eq!(sealed.life.attachment, [0; 16]);
+  }
+
+  #[test]
+  fn attention_is_latched_but_neither_darkness_nor_a_duty() {
+    let mut r = launch();
+    visit(&mut r, WILLOW, true, true);
+    for _ in 0..4 {
+      step(&mut r, dusk());
+    }
+    let before = r.save().unwrap();
+    for (accepted, speaking, visible, emergency, informed, expected) in [
+      (true, true, true, false, true, &[6][..]),
+      (true, false, true, false, true, &[5, 6]),
+      (false, true, true, false, true, &[5, 6]),
+      (false, false, false, false, true, &[6]),
+      (true, true, false, false, true, &[6]),
+      (true, true, true, true, false, &[6]),
+      (true, true, true, true, true, &[7]),
+    ] {
+      r.restore(&before).unwrap();
+      let mut f = Frame {
+        exchange_accepted: accepted,
+        speaking,
+        passenger: true,
+        emergency,
+        informed,
+        ..dusk()
+      };
+      f.water.visible = visible;
+      let tick = r.view().unwrap().tick + 1;
+      r.submit(tick, f).unwrap();
+      assert_eq!(r.resume(1), Ok(Poll::Pending));
+      assert_eq!(r.submit(tick, dusk()), Err(TurnError::Busy));
+      assert_eq!(r.resume(1), Ok(Poll::Pending));
+      assert_eq!(r.save(), Err(TurnError::Busy));
+      assert_eq!(r.view(), Err(TurnError::Busy));
+      assert_eq!(r.resume(2), Ok(Poll::Ready(tick)));
+      assert_eq!(r.events().unwrap(), expected);
+      let after = r.save().unwrap();
+      if expected.contains(&5) {
+        assert_eq!(r.life.attachment[1], 1);
+        assert_eq!(r.life.expectation[1], 0);
+      } else {
+        assert_eq!(after[33..75], before[33..75]);
+      }
+    }
+  }
+
+  #[test]
+  fn attention_returns_without_replaying_missed_light() {
+    let mut sealed = launch();
+    let mut watched = launch();
+    let mut f = Frame { exchange_accepted: true, speaking: true, ..dusk() };
+    f.water.lit = 1 << WILLOW;
+    for _ in 0..5 {
+      step(&mut sealed, f);
+      step(&mut watched, f);
+      watched.view().unwrap();
+      assert_eq!(sealed.events(), watched.events());
+      assert_eq!(sealed.save(), watched.save());
+    }
+    assert_eq!(sealed.events().unwrap(), &[6]);
+    assert_eq!(sealed.save().unwrap()[33..75], [0; 42]);
+    step(&mut sealed, Frame::default());
+    f.speaking = false;
+    f.water.lit = 0;
+    for _ in 0..5 {
+      step(&mut sealed, f);
+    }
+    assert_eq!(sealed.events().unwrap(), &[5, 6]);
+    assert_eq!(sealed.life.memories[0], [WILLOW, 2]);
+    assert_eq!(sealed.life.memories[1], [0, 0]);
+    assert_eq!(sealed.life.attachment[1], 0);
   }
 
   #[test]

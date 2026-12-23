@@ -75,8 +75,8 @@ pub fn definitions(attachment: bool) -> Vec<Composition<'static>> {
     ),
     facet(
       "Notice Something",
-      "Compare local evidence with what is familiar",
-      &[PLACES],
+      "Notice visible light unless listening to speech in an accepted exchange",
+      &[PLACES, WORLD],
       NOTICE,
       vec![],
     ),

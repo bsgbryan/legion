@@ -21,8 +21,8 @@ mod selected {
   fn frame(case: u8, tick: u8) -> Frame {
     let elapsed = tick.saturating_sub(if case == 1 { 3 } else { 0 });
     let clear = case != 2 && elapsed <= 6;
-    // Cases 3 and 4 change only access and light in the FIRST evening.
-    let teaching = elapsed <= 6 && matches!(case, 3 | 4);
+    // Hold the first Reach visit fixed; vary visibility or the overlap with speech.
+    let teaching = elapsed <= 6 && matches!(case, 3 | 4 | 6..=8);
     Frame {
       water: Conditions {
         safe: true,
@@ -37,6 +37,12 @@ mod selected {
         changed: case < 2 && elapsed > 6,
       },
       closed: if teaching { 1 << 1 } else { 0 },
+      exchange_accepted: matches!(case, 6 | 7) && teaching,
+      speaking: match case {
+        6 | 8 => (4..=5).contains(&elapsed),
+        7 => elapsed == 4,
+        _ => false,
+      },
       emergency: case == 5 && elapsed == 2,
       informed: case == 5,
       evening: elapsed % 6 != 0,
@@ -58,7 +64,7 @@ mod selected {
   }
 
   pub(super) fn run([case, budget, end, start]: [u8; 4], src: &[u8]) -> [u8; 88] {
-    assert!(case <= 5 && start <= end && end <= 24);
+    assert!(case <= 8 && start <= end && end <= 24);
     let mut captain = Captain::new(WorldId::MIN);
     if start != 0 {
       captain.restore(src).unwrap();
@@ -108,9 +114,15 @@ mod selected {
     for cycle in 0..10_000 {
       for tick in 1..=18 {
         let n = cycle * 18 + u64::from(tick);
-        captain.submit(n, frame(0, tick)).unwrap();
+        let mut sample = frame(0, tick);
+        sample.exchange_accepted = true;
+        sample.speaking = cycle % 2 == 0;
+        captain.submit(n, sample).unwrap();
         assert!(captain.submit(n, frame(0, tick)).is_err());
         finish(&mut captain, n, 1);
+        if sample.speaking {
+          assert!(!captain.events().unwrap().contains(&5));
+        }
       }
       let save = captain.save().unwrap();
       assert_eq!(u64::from_le_bytes(save[21..29].try_into().unwrap()), (cycle + 1) * 18);

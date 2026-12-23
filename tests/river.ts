@@ -27,7 +27,10 @@ function vectors(full: boolean): Boundary[][] {
   return [nights, [dock, dock, dock, ...nights],
     [...willow, ...voyage(2, 5, 2), ...voyage(3, 6, 3), dock, dock, dock, dock, dock, dock],
     [...reach, ...(full ? reach : willow)], [...masked, ...willow],
-    [[0, 1, 1], [0, 0, 7], dock, dock, dock, dock]]
+    [[0, 1, 1], [0, 0, 7], dock, dock, dock, dock],
+    [...masked, ...willow], // Listening through the observation.
+    [...reach, ...(full ? reach : willow)], // Speech ends just before it.
+    [...reach, ...(full ? reach : willow)]] // Audible, no agreement.
 }
 
 function check(actual: Uint8Array, expected: Uint8Array, label: string) {
@@ -97,6 +100,8 @@ for (const profile of ['full', 'no_attachment', 'omitted']) {
         equal(local[i][29], position, `${at} position`)
         equal(local[i][30], target, `${at} target`)
         check(local[i].subarray(80), Uint8Array.of(events.length, ...events, ...Array(7 - events.length).fill(0)), `${at} trace`)
+        if (weather === 6 && tick <= 6)
+          check(local[i].subarray(33, 75), new Uint8Array(42), `${at} no incidental learning`)
         check(local[i], baseline[i], `${at} native scheduling`)
         check(remote[i], baseline[i], `${at} Wasm`)
         boundaries++
