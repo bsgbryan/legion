@@ -95,3 +95,5 @@ Runtime: ChatGPT extended `crates/gameplay/src/river.rs` and added its `crates/g
 Selection and verification: `crates/compiler/src/river.rs` and `crates/compiler/examples/river.rs` (closed profiles), `tests/river.rs`, `tests/river.py` and `tests/river.ts` (transport, stress, artifacts and independent predictions) extend the same inventoried fixtures. ChatGPT authored the additions under the above direction. Generated aliases and native/Wasm probes in `target/river/` derive only from reviewed templates and tests and are disposable.
 
 `crates/gameplay/examples/story.rs`, its inline narrative check, Makefile invocation, RIVER.md instructions and LICENSES/inventory.tsv entry are original ChatGPT extensions of the approved headless demonstration. The speaker is an anonymous fixture ID; no external dialogue or assets are used.
+
+0.9.0 checkpoint: ChatGPT updated the existing workspace version and audit fixtures (`Cargo.toml`, `Cargo.lock`, `tests/audit.py`), plus README.md, ARCHITECTURE.md, CONTINUITY.md and this record to describe the approved behavior and boundaries. Companion wiki changes are recorded in its own Provenance.md. No dependency or grant changes.

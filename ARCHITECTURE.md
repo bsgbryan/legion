@@ -191,3 +191,23 @@ The separate [headless river fixture](RIVER.md) gives [Mira](crates/gameplay/src
 These are directed routes and structured requests, not 3D or current physics, NPC speech or sound. The [compiler](crates/compiler/src/river.rs) generates Rust aliases only from closed, in-memory river examples. There’s no village or LG26 bridge and no production host interface.
 
 Continue with [how news travels](https://github.com/bsgbryan/legion/wiki/Architecture#who-told-the-ferry-operator), [procedural presentation](https://github.com/bsgbryan/legion/wiki/Hosts#one-fire-many-expressions) and [the island experiment](https://github.com/bsgbryan/legion/wiki/Validation#the-island-experiment).
+
+### Something Worth Seeing · 0.9.0
+
+A mailbox is not a memory. The [extended owner](crates/gameplay/src/curiosity.rs) wraps the river, not the viewer. The trusted caller supplies one claim and the later circumstances of hearing it. After delivery the slot holds testimony rather than another copy of the message. One logical writer advances all four phases, without a host callback or a second clock.
+
+```mermaid
+flowchart TD
+  Offer[Reserve account] --> Due{Heard when due?}
+  Due -->|No| Retire[Keep replay watermark]
+  Due -->|Yes| Heard[Heard account]
+  Heard --> Fresh{Fresh next turn?}
+  Fresh -->|No| Retire
+  Fresh -->|Yes| Ask[Open question]
+  Ask --> Choice[Consider after preferences]
+  Choice --> Evidence{Relevant firsthand evidence?}
+  Evidence -->|Yes| Retire
+  Evidence -->|No| Fresh
+```
+
+The claim can change an exploratory choice. Only the ordinary notice path writes personal experience. A point bonus on the location would blur those causes and might let repeated claims manufacture a favorite. For a second simultaneous conversation, revisit ordering, capacity and speaker-specific replay before expanding the single stream. See [the exact wire layout](RIVER.md#riv2--trusted-fixture-only) for the difference between received and unresolved.
