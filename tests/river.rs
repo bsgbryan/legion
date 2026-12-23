@@ -1,0 +1,174 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+//! Test-only river checkpoint transport. The independent voyage vectors live in river.ts.
+#![cfg_attr(target_arch = "wasm32", no_std)]
+
+include!(env!("RIVER_SOURCE"));
+
+#[cfg(target_arch = "wasm32")]
+#[panic_handler]
+fn panic(_: &core::panic::PanicInfo) -> ! {
+  core::arch::wasm32::unreachable()
+}
+
+#[cfg(not(omitted))]
+mod selected {
+  use super::Captain;
+  use core::task::Poll;
+  use legion_gameplay::{geography::Conditions, identity::WorldId, river::Frame};
+
+  // Case 0: lit Willow, then cloud and changed current. Case 1 delays dusk.
+  // Case 2 keeps the sky cloudy, all lights off and the current unchanged.
+  fn frame(case: u8, tick: u8) -> Frame {
+    let elapsed = tick.saturating_sub(if case == 1 { 3 } else { 0 });
+    let clear = case != 2 && elapsed <= 6;
+    // Cases 3 and 4 change only access and light in the FIRST evening.
+    let teaching = elapsed <= 6 && matches!(case, 3 | 4);
+    Frame {
+      water: Conditions {
+        safe: true,
+        visible: case != 4 || !teaching,
+        lit: if teaching {
+          1 << 2
+        } else if clear {
+          1 << 1
+        } else {
+          0
+        },
+        changed: case < 2 && elapsed > 6,
+      },
+      closed: if teaching { 1 << 1 } else { 0 },
+      emergency: case == 5 && elapsed == 2,
+      informed: case == 5,
+      evening: elapsed % 6 != 0,
+      rested: true,
+      clear,
+      ..Frame::default()
+    }
+  }
+
+  fn finish(captain: &mut Captain, tick: u64, budget: u8) {
+    for turn in 0..64 {
+      let allowance = if budget == 0 { 1 + turn % 4 } else { u32::from(budget) };
+      if let Poll::Ready(done) = captain.resume(allowance).unwrap() {
+        assert_eq!(done, tick);
+        return;
+      }
+    }
+    panic!("river tick exceeded 64 resumes")
+  }
+
+  pub(super) fn run([case, budget, end, start]: [u8; 4], src: &[u8]) -> [u8; 88] {
+    assert!(case <= 5 && start <= end && end <= 24);
+    let mut captain = Captain::new(WorldId::MIN);
+    if start != 0 {
+      captain.restore(src).unwrap();
+      assert_eq!(captain.save().unwrap().as_slice(), src);
+    }
+    for tick in start + 1..=end {
+      captain.submit(tick.into(), frame(case, tick)).unwrap();
+      finish(&mut captain, tick.into(), budget);
+    }
+    let mut out = [0; 88];
+    out[..80].copy_from_slice(&captain.save().unwrap());
+    let events = captain.events().unwrap();
+    assert!(events.len() <= 7);
+    out[80] = events.len() as u8;
+    out[81..81 + events.len()].copy_from_slice(events);
+    out
+  }
+
+  #[cfg(not(target_arch = "wasm32"))]
+  pub(super) fn bench() {
+    use std::{hint::black_box, mem::size_of, time::Instant};
+    let bytes = size_of::<Captain>();
+    assert!(bytes <= 1024, "river owner exceeds 1 KiB");
+    let mut samples = [0u128; 5];
+    // Exercise active voyages rather than spending most of the run idle at home.
+    for batch in 0..=samples.len() {
+      let count = if batch == 0 { 100 } else { 6000 };
+      let start = Instant::now();
+      for _ in 0..count {
+        let mut captain = Captain::new(WorldId::MIN);
+        for tick in 1..=18 {
+          captain.submit(tick.into(), black_box(frame(0, tick))).unwrap();
+          finish(&mut captain, tick.into(), 4);
+          black_box(captain.events().unwrap());
+        }
+        black_box(&captain);
+      }
+      if batch != 0 {
+        samples[batch - 1] = start.elapsed().as_nanos();
+      }
+    }
+    samples.sort();
+    eprintln!("owner {bytes} bytes; 108k ticks + 6000 starts, median {} ns", samples[2]);
+    assert!(samples[2] < 100_000_000, "108k ticks exceeded 100 ms");
+
+    let mut captain = Captain::new(WorldId::MIN);
+    for cycle in 0..10_000 {
+      for tick in 1..=18 {
+        let n = cycle * 18 + u64::from(tick);
+        captain.submit(n, frame(0, tick)).unwrap();
+        assert!(captain.submit(n, frame(0, tick)).is_err());
+        finish(&mut captain, n, 1);
+      }
+      let save = captain.save().unwrap();
+      assert_eq!(u64::from_le_bytes(save[21..29].try_into().unwrap()), (cycle + 1) * 18);
+      assert!(captain.restore(&save[..79]).is_err());
+      assert_eq!(captain.save().unwrap(), save);
+      captain.restore(&save).unwrap();
+    }
+  }
+}
+
+#[cfg(not(omitted))]
+use selected::run;
+
+#[cfg(omitted)]
+fn run(_: [u8; 4], _: &[u8]) -> [u8; 88] {
+  [0; 88]
+}
+
+/// Return one little-endian word of the save and length-prefixed event trace.
+/// Header bytes: weather case, work allowance (0 = mixed), end tick, saved tick.
+#[cfg(target_arch = "wasm32")]
+#[unsafe(no_mangle)]
+pub extern "C" fn river(
+  header: u32,
+  index: u32,
+  a: u64,
+  b: u64,
+  c: u64,
+  d: u64,
+  e: u64,
+  f: u64,
+  g: u64,
+  h: u64,
+  i: u64,
+  j: u64,
+) -> u64 {
+  let mut src = [0; 80];
+  for (part, word) in src.chunks_exact_mut(8).zip([a, b, c, d, e, f, g, h, i, j]) {
+    part.copy_from_slice(&word.to_le_bytes());
+  }
+  let out = run(header.to_le_bytes(), &src);
+  let offset = index as usize * 8;
+  u64::from_le_bytes(out[offset..offset + 8].try_into().unwrap())
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn main() {
+  use std::io::{Read, Write};
+  #[cfg(not(omitted))]
+  if std::env::args().nth(1).as_deref() == Some("bench") {
+    selected::bench();
+    return;
+  }
+  let mut input = Vec::new();
+  std::io::stdin().take(84 * 2048 + 1).read_to_end(&mut input).unwrap();
+  assert_eq!(input.len() % 84, 0);
+  let mut out = std::io::stdout().lock();
+  for record in input.chunks_exact(84) {
+    out.write_all(&run(record[..4].try_into().unwrap(), &record[4..])).unwrap();
+  }
+}

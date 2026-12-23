@@ -17,6 +17,7 @@ Makefile	foundation	MIT OR Apache-2.0	-
 PROTOCOL.md	authoring	document	-
 PROVENANCE.md	foundation	document	-
 README.md	foundation	document	-
+RIVER.md	foundation	document	-
 SPECIALIZATION.md	compiler	document	-
 THIRD_PARTY.md	foundation	notice	94bd4f573499ffc7b59f7bcd11538fecfe4e9f00a18d051c5ff70d297b438711
 WORLD.md	foundation	document	-
@@ -33,11 +34,13 @@ crates/cli/src/main.rs	authoring	MIT OR Apache-2.0	-
 crates/cli/src/mcp.rs	authoring	MIT OR Apache-2.0	-
 crates/cli/src/transaction.rs	authoring	MIT OR Apache-2.0	-
 crates/compiler/Cargo.toml	compiler	metadata	-
+crates/compiler/examples/river.rs	compiler	MIT OR Apache-2.0	-
 crates/compiler/examples/specialize.rs	compiler	MIT OR Apache-2.0	-
 crates/compiler/src/artifact.rs	compiler	MIT OR Apache-2.0	-
 crates/compiler/src/content.rs	compiler	MIT OR Apache-2.0	-
 crates/compiler/src/emit.rs	compiler	MIT OR Apache-2.0	-
 crates/compiler/src/lib.rs	compiler	MIT OR Apache-2.0	-
+crates/compiler/src/river.rs	compiler	MIT OR Apache-2.0	-
 crates/composition/Cargo.toml	composition	metadata	-
 crates/composition/examples/build_game.rs	composition	MIT OR Apache-2.0	-
 crates/composition/examples/discovery.rs	composition	MIT OR Apache-2.0	-
@@ -54,6 +57,7 @@ crates/composition/src/lib.rs	composition	MIT OR Apache-2.0	-
 crates/composition/src/locking.rs	composition	MIT OR Apache-2.0	-
 crates/composition/src/manifest.rs	composition	MIT OR Apache-2.0	-
 crates/composition/src/resolve.rs	composition	MIT OR Apache-2.0	-
+crates/composition/src/river.rs	composition	MIT OR Apache-2.0	-
 crates/composition/src/source.rs	composition	MIT OR Apache-2.0	-
 crates/composition/src/targets.rs	composition	MIT OR Apache-2.0	-
 crates/composition/src/validate.rs	composition	MIT OR Apache-2.0	-
@@ -65,15 +69,18 @@ crates/core/src/lib.rs	core	MIT OR Apache-2.0	281efd3adf6db814d2a2a93dd2738803ab
 crates/core/src/runner.rs	core	MIT OR Apache-2.0	8f244e27ba675b12c531067ca90e9317d2cc178acf878c507b99b224f71f51de
 crates/core/src/tests.rs	core	MIT OR Apache-2.0	fe96d02fbb794892516e84ee209b37ef993aa3463baa011a15ec04cba6cab04d
 crates/gameplay/Cargo.toml	gameplay	metadata	-
+crates/gameplay/examples/evening.rs	gameplay	MIT OR Apache-2.0	-
 crates/gameplay/src/capacity.rs	gameplay	MIT OR Apache-2.0	-
 crates/gameplay/src/checkpoint.rs	gameplay	MIT OR Apache-2.0	-
 crates/gameplay/src/events.rs	gameplay	MIT OR Apache-2.0	-
 crates/gameplay/src/ferry.rs	gameplay	MIT OR Apache-2.0	-
+crates/gameplay/src/geography.rs	gameplay	MIT OR Apache-2.0	-
 crates/gameplay/src/identity.rs	gameplay	MIT OR Apache-2.0	-
 crates/gameplay/src/knowledge.rs	gameplay	MIT OR Apache-2.0	-
 crates/gameplay/src/lib.rs	gameplay	MIT OR Apache-2.0	-
 crates/gameplay/src/observation.rs	gameplay	MIT OR Apache-2.0	-
 crates/gameplay/src/participation.rs	gameplay	MIT OR Apache-2.0	-
+crates/gameplay/src/river.rs	gameplay	MIT OR Apache-2.0	-
 crates/gameplay/src/time.rs	gameplay	MIT OR Apache-2.0	-
 crates/gameplay/src/turn.rs	gameplay	MIT OR Apache-2.0	-
 tests/audit.py	validation	MIT OR Apache-2.0	-
@@ -91,5 +98,8 @@ tests/ferry.rs	validation	MIT OR Apache-2.0	-
 tests/ferry.ts	validation	MIT OR Apache-2.0	-
 tests/fixture.ts	validation	MIT OR Apache-2.0	-
 tests/probe.rs	validation	MIT OR Apache-2.0	-
+tests/river.py	validation	MIT OR Apache-2.0	-
+tests/river.rs	validation	MIT OR Apache-2.0	-
+tests/river.ts	validation	MIT OR Apache-2.0	-
 tests/specialization.py	validation	MIT OR Apache-2.0	-
 tests/specialization.ts	validation	MIT OR Apache-2.0	-

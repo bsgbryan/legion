@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Offline village specialization. No plugin loading or execution of project text.
 #![forbid(unsafe_code)]
+pub mod river;
 use legion_authoring::{
   Files, Result,
   composition::{decode, game::Game},

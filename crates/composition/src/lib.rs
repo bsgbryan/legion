@@ -9,6 +9,7 @@ pub mod game;
 pub mod identity;
 pub mod locking;
 pub mod manifest;
+pub mod river;
 pub mod source;
 pub mod targets;
 #[path = "../examples/village/mod.rs"]

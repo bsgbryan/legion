@@ -1,0 +1,153 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+//! Static selection for Bryan Maynard's headless river example. Original
+//! AI-assisted extension of Legion's compiler and verification fixtures.
+//! Only built-in definitions reach lowering; no paths, plugins or project Rust.
+
+use legion_authoring::composition::{
+  Behavior, Diagnostic, Plan, State, Trigger, Value, river, validate,
+};
+
+const FULL: &str = "// SPDX-License-Identifier: MIT OR Apache-2.0\n\
+  /// Headless captain with learned attachment.\n\
+  pub type Captain = legion_gameplay::river::River<true>;\n";
+const REDUCED: &str = "// SPDX-License-Identifier: MIT OR Apache-2.0\n\
+  /// Headless captain without learned attachment.\n\
+  pub type Captain = legion_gameplay::river::River<false>;\n";
+
+fn reject(reason: &'static str, subject: &str) -> Diagnostic {
+  Diagnostic { path: "river".into(), reason, subject: subject.into() }
+}
+
+/// Return complete, deterministic `include!` source for `full`, `no_attachment`
+/// or `omitted`. The last selects no graph, storage or gameplay reference.
+/// Unknown profiles and unsupported bindings fail before any source is returned.
+pub fn emit(profile: &str) -> Result<&'static str, Diagnostic> {
+  let attachment = match profile {
+    "full" => true,
+    "no_attachment" => false,
+    "omitted" => return Ok(""),
+    _ => return Err(reject("unknown river profile", profile)),
+  };
+  let definitions = river::definitions(attachment);
+  let plan = validate(&definitions, &[], &river::instance(), &river::environment())?;
+  lower(&plan, attachment)
+}
+
+// Validation checks internal consistency. A valid Composition can still ask
+// for a shape that neither of the two compiled River types implements.
+fn lower(plan: &Plan<'_>, attachment: bool) -> Result<&'static str, Diagnostic> {
+  let root = &plan.root;
+  if plan.order != ["river/Input", "river/Sense", "river/Deliver", "river/Decide"]
+    || plan.cost.work != 4
+    || plan.cost.bytes != 0
+  {
+    return Err(reject("unsupported river schedule", root.definition.name));
+  }
+  let phases: [(&str, &[&str]); 4] = [
+    ("Input", &[]),
+    ("Sense", &["places", "memories", "expectations"]),
+    ("Deliver", &[]),
+    ("Decide", &["intentions", "activities"]),
+  ];
+  for (name, arguments) in phases {
+    let Some(rule) = root.definition.rules.iter().find(|rule| rule.name == name) else {
+      return Err(reject("missing river phase", name));
+    };
+    if rule.trigger != Trigger::Tick
+      || !matches!(&rule.behavior, Behavior::Native(action)
+      if action.name == name && action.arguments == arguments)
+    {
+      return Err(reject("unsupported river action", name));
+    }
+  }
+  let mut expected = vec![
+    ("Know a Place", Some(("places", 16))),
+    ("Notice Something", None),
+    ("Remember an Experience", Some(("memories", 8))),
+    ("Expect Something", Some(("expectations", 8))),
+  ];
+  if attachment {
+    expected.push(("Develop an Attachment", None));
+  }
+  expected.extend([
+    ("Time of Her Own", Some(("activities", 1))),
+    ("Make and Reconsider an Intention", Some(("intentions", 1))),
+  ]);
+  if root.definition.name != "Evening Drift"
+    || root.children.len() != expected.len()
+    || root.values.len() != 5
+    || root.roles.get("person") != Some(&"captain")
+  {
+    return Err(reject("unsupported river root", root.definition.name));
+  }
+  for (child, (name, limit)) in root.children.iter().zip(expected) {
+    if child.definition.name != name
+      || child.roles != root.roles
+      || !child.children.is_empty()
+      || child.values.len() != usize::from(limit.is_some())
+    {
+      return Err(reject("unsupported river part", name));
+    }
+    if let Some((key, n)) = limit
+      && (child.values.get(key) != Some(&Value::Number(n))
+        || root.values.get(key) != child.values.get(key))
+    {
+      return Err(reject("unsupported river limit", key));
+    }
+  }
+  let selected = root.definition.requires.contains(&State::Component("person", "attachment"));
+  match (attachment, selected) {
+    (true, true) => Ok(FULL),
+    (false, false) => Ok(REDUCED),
+    _ => Err(reject("inconsistent river selection", "attachment")),
+  }
+}
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+
+  #[test]
+  fn exact_alias_or_nothing_across_repeated_builds() {
+    for _ in 0..128 {
+      for (profile, flag) in [("full", "true"), ("no_attachment", "false")] {
+        let source = emit(profile).unwrap();
+        assert!(source.len() <= 160);
+        assert_eq!(
+          source.lines().filter(|line| !line.starts_with("//")).collect::<Vec<_>>(),
+          [format!("pub type Captain = legion_gameplay::river::River<{flag}>;")]
+        );
+        assert_eq!(source.as_bytes(), emit(profile).unwrap().as_bytes());
+      }
+      assert_eq!(emit("omitted"), Ok(""));
+    }
+  }
+
+  #[test]
+  fn no_fallback_or_source_injection() {
+    for invalid in ["", "FULL", "full ", "full; panic!()", "../omitted"] {
+      assert_eq!(emit(invalid), Err(reject("unknown river profile", invalid)));
+    }
+  }
+
+  #[test]
+  fn phase_labels_do_not_authorize_swapped_native_actions() {
+    let mut defs = river::definitions(true);
+    let rules = &mut defs.iter_mut().find(|d| d.name == "Evening Drift").unwrap().rules;
+    let (first, rest) = rules.split_at_mut(1);
+    std::mem::swap(&mut first[0].behavior, &mut rest[0].behavior);
+    let plan = validate(&defs, &[], &river::instance(), &river::environment()).unwrap();
+    assert_eq!(lower(&plan, true), Err(reject("unsupported river action", "Input")));
+  }
+
+  #[test]
+  fn validation_alone_cannot_select_a_different_implementation() {
+    let defs = river::definitions(true);
+    let mut instance = river::instance();
+    let plan = validate(&defs, &[], &instance, &river::environment()).unwrap();
+    assert_eq!(lower(&plan, false), Err(reject("unsupported river root", "Evening Drift")));
+    instance.roles[0].1 = "another person";
+    let rebound = validate(&defs, &[], &instance, &river::environment()).unwrap();
+    assert_eq!(lower(&rebound, true), Err(reject("unsupported river root", "Evening Drift")));
+  }
+}

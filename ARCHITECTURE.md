@@ -182,4 +182,12 @@ A `Repair` changes the crossing, not the report. Delivery changes a belief, not 
 
 Before a host SDK fixes the wrong assumptions in place, specify identity and grant lifetimes, ordering of simultaneous actions, simulation time and pause policy, capacity and exhaustion, observation filters, checkpoint compatibility and recovery. Include a no-viewer case and a denied action for every proposed control path. The existing source, LG26, LAP and fixture exports do not acquire new semantics from this proposal.
 
+### A Life of Her Own · 0.8.0
+
+Move the warning a tick later. When should the operator ask for help? In the original [Ferry scenario](WORLD.md), 13 is the expected answer for learning at 12. The [decision rule](crates/gameplay/src/knowledge.rs) now offers one chance at the learning tick + 1. `Hold` suppresses it rather than postponing it. Even in prototypes, schedule the stimulus, never hard-code the decision.
+
+The separate [headless river fixture](RIVER.md) gives [Mira](crates/gameplay/src/river.rs) immutable world facts for each tick and gates requests by what she can perceive. An emergency takes precedence over an accepted obligation, which takes precedence over personal time. She commits to a plan before the boat moves. Her **believed chart** guides the choice of release spot; [geography and the actual current](crates/gameplay/src/geography.rs) determine the landing. With the old chart she can aim for Willow from spot 4 and reach Reeds instead.
+
+These are directed routes and structured requests, not 3D or current physics, NPC speech or sound. The [compiler](crates/compiler/src/river.rs) generates Rust aliases only from closed, in-memory river examples. There’s no village or LG26 bridge and no production host interface.
+
 Continue with [how news travels](https://github.com/bsgbryan/legion/wiki/Architecture#who-told-the-ferry-operator), [procedural presentation](https://github.com/bsgbryan/legion/wiki/Hosts#one-fire-many-expressions) and [the island experiment](https://github.com/bsgbryan/legion/wiki/Validation#the-island-experiment).

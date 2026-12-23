@@ -10,8 +10,16 @@ A bridge can be open while the operator believes it is closed. What did she hear
 - **An inhabitant:** [Evening Drift](MIRA.md#start-with-an-evening-drift) is design intent. Compare watched and sealed histories; the boat can move without rendered water. Don’t confuse the fictional captain, the proof’s operator and a running autonomous character. Search authorized scopes for compatible Compositions before inventing primitives. Keep identity, beliefs, control and observation grants distinct.
 - **An authored change:** [source, lock and binary requirements](FORMAT.md), [authoring protocol](PROTOCOL.md) and [specialization](SPECIALIZATION.md) answer different questions. A reproducible build is not executable approval. The accepted game needs no model or prompt replay.
 
+## A Life of Her Own · 0.8.0
+
+Bryan approved all twelve [headless river deliverables](RIVER.md), including the original demonstration and tests as existing Legion extensions. Start with [Mira’s memory](MIRA.md#a-life-of-her-own--080) and [the route from belief to motion](ARCHITECTURE.md#a-life-of-her-own--080). Compare sealed and observed runs at each completed tick without intervention. This is separate from the 0.7.0 Ferry proof and does not authorize production integration or publication.
+
+For Ferry, move the warning and check that the decision moves with it. Tick 13 above is an example, never a condition: learning at tick `t` opens one chance to request help at `t + 1`. `Hold` suppresses that chance. Even prototypes must derive decisions from evidence and commitments, not hard-coded outcomes.
+
 ## Next decision, not a work order
 
 **Proposed · Phase 30.** Browser experiments in Frea exercise a test export. Agree on scope before implementing a versioned host contract, persistent bounded Wasm session or TypeScript SDK. Distinguish replaceable visual snapshots from ordered events and accepted commands. No automatic migration of Frea’s TypeScript ECS or HOS’s 0.1.0 pin. Later native hosting and island plans remain proposals.
 
 Follow [project rules](AGENTS.md), including `make test_licensing` and the seven validation categories for behavior. Replace this snapshot at milestones with dated evidence, unresolved questions and the next decision. If sources disagree, say so. Recheck the source and separate wiki upstreams before authorized publication. Never infer approval from a summary or include private notes here.
+
+**Local 0.8.0 checkpoint · 2026-12-23.** `cargo run --locked -p legion-gameplay --example evening` reads the compiled fixture’s events. `make test` includes `make test_river`; see [measured evidence](RIVER.md#measured-proof). Recheck the source and companion wiki working trees before any publication. The next design question is what a host may observe without exposing plans or retained associations. Do not mistake a research checkpoint for a host view.

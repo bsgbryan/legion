@@ -1,0 +1,80 @@
+# A Life of Her Own · Legion 0.8.0
+
+A tree catches the evening light once. Tomorrow the sky is grey. Does Mira still want to visit that bend? Before running `cargo run --locked -p legion-gameplay --example evening`, predict whether she’ll change where she cuts the engine after the current changes. No model, player, wall clock, graphics or network is required.
+
+Bryan Maynard chose to author dispositions, not assign a favorite, and to distinguish accepted work from personal time. Mira (ChatGPT) created [the captain](MIRA.md). This is a small compiled experiment with those choices, not a model of human psychology. Fixture constants below are testable design choices, not permanent preferences for an island game. No relationship to the old Ferry save encoding is implied.
+
+## Before the ferry moves
+
+```mermaid
+stateDiagram-v2
+  Free --> Waiting: Unsafe water
+  Waiting --> Committed: Safe and interested
+  Free --> Committed: Opportunity
+  Free --> Settled: Decline
+  Committed --> Powered: Depart
+  Powered --> Drifting: Cut engine
+  Drifting --> Landed: Current
+  Landed --> Settled: Return
+  Committed --> Settled: Interrupt
+  Settled --> Free: Daylight
+```
+
+The dock looks the same while waiting, staying home or already committed. Load one of each. On a safe evening with energy, no duties and a novel route, expect respectively a choice, silence or departure. A restored commitment must not emit a second choice. All travelling states can be interrupted, even those without a drawn arrow. The graph is not a tick schedule.
+
+## Rules revision 1
+
+The [owner](crates/gameplay/src/river.rs) is a single trusted writer. One instance has a nonzero world ID, a fixed captain and one ferry. Place numbers persist within that world; recognizing one is personal. No dynamic creation, duplicate worlds under the same ID, random draws or grants. The host owns provenance, view authorization and the ordered stream of world samples. Keep that stream for replay. One logical tick is one discrete step; the example does not model distance or real transit times. No skipped ticks. A viewer is a read, never a sample.
+
+On a completed boundary submit exactly the next checked u64 tick and one copied `Frame`. This is a trusted world fixture, not a public command interface. `evening`, `rested`, `clear`, safety, known closure mask, `working` and accepted `obligation` are immediately available. `passenger` and `emergency` reach her only when `informed`. Light and current are private physical inputs. False means absent, not toggle. No forced destination, attachment, outcome, test switch or expected tick in the decision. `Turn` rejects wrong time, overflow and resubmission. Resume with positive whole-phase allowance; zero is retryable. While pending, reads, saves and restores return busy. A fault discards the session. Never publish partial events. Each sample completes four units:
+
+1. **Input:** clear transient duties. Acceptance already cleared the trace.
+2. **Sense:** only at a landing, sample the light there when visible. A masked arrival cannot teach light or darkness. Store an episode before considering recall.
+3. **Deliver:** select the highest applicable reason: perceived emergency, accepted obligation, perceived ordinary request while working. An off-duty request alone cannot interrupt. This models yielding personal time, not rescuing or transporting a passenger.
+4. **Decide:** one transition. Daylight reopens the evening choice. At the dock, settled means no new personal decision this evening. Duty or fatigue settles it. Unsafe water before commitment means wait and reevaluate. If free, choose among known-open landing routes. Commit before moving. A duty, end of evening, unsafe water or known target closure interrupts a committed or active trip by immediate safe recall (an explicit simplification, not simulated propulsion). Otherwise use the chart, power to a release spot, cut the engine, drift one edge, sense and return. `engine` is true only at the powered release boundary. A new evening requires an intervening daylight sample.
+
+[Geography](crates/gameplay/src/geography.rs) uses dock 0, Willow 1, Reach 2, Reeds 3, spots 4–6. Spots map to 1,2,3 normally and 3,1,2 after the shift. Slots 7–15 are reserved, not destinations. The chart starts normal. A navigational fix on arrival distinguishes the two possible charts from the actual route, independently of seeing sunlight. Before that, changing an unseen current cannot change planning. Closure bits restrict plans; they are not physical barriers to the current.
+
+## What an experience changes
+
+Noticed landings set a recognition bit and push (place, light and sky) into the latest eight episodes, newest first. The ninth deliberately forgets the oldest detail. No resource failure evicts knowledge. The summary persists. Per landing, confidence about light under clear skies gains one for light and loses one for darkness; cloud leaves it untested. In the full profile an enjoyable light observation adds two to attachment; observed darkness under clear skies subtracts one. Grey cloud alone never erases it. These are bounded u8 strengths with saturation, not wrapping counters or universal rewards.
+
+Positive attachment plus one for a positive expectation under clear skies competes only after the safety and duty gates. Compare widened scores, tie by ascending local place ID. With no positive candidate explore the first unrecognized available landing, otherwise stay home. Thus the first exploratory tie is deliberately biased toward low IDs; a first trip alone proves nothing about preference. After otherwise equivalent visits, moving the only enjoyed light to another landing moves the later cloudy choice. A three-dark-landings control leaves no favorite. The fixture does not yet infer places from terrain, simulate sound or discover new categories of pleasure.
+
+## Completed records
+
+Trusted diagnostics expose at most two ordered tags per tick: 1 commit, 2 power, 3 cut engine, 4 arrive, 5 notice, 6 return, 7 distress, 8 obligation, 9 work request, 10 other recall. Only notice can precede another tag. The fixed two-entry trace faults on internal overrun. Public `view()` copies only completed tick, position and engine. Do not send internal save or trace to a resident.
+
+`RIV1` is exactly 80 unaligned bytes for tests. No migration from [F29/1](WORLD.md), which remains a separate 64-byte proof. Match world and specialization. No temporal history authentication or hostile input support. Structural validation does not prove full reachability.
+
+| Offsets inclusive | Meaning |
+|---|---|
+| 0–4 | ASCII RIV1; attachment selected 0/1 |
+| 5–20 | World u128 big endian |
+| 21–28 | Completed tick u64 little endian |
+| 29–32 | Position, target (0 absent), activity codes Free/Settled/Waiting/Committed/Powered/Drifting/Landed = 0…6, believed shifted chart 0/1 |
+| 33–34 | Recognized landing bits, u16 little endian |
+| 35–50 | 16 attachment bytes; zero for omitted or unrecognized slots |
+| 51–58 | Eight expectation slots indexed by place, unrecognized slots zero |
+| 59–74 | Eight two-byte episodes: place, flags bit 0 light and bit 1 clear; packed prefix, empty pairs zero |
+| 75–79 | Reserved zero |
+
+Restore checks completed boundary, length, revision/profile, world, then encoding and local invariants before replacement. Reject inconsistent routes, invalid activity, impossible bit masks, gaps and nonzero unused fields without changing live state or events. Before all eight episode slots fill, replay the retained observations to verify the learned summaries. A full ring may have earlier forgotten evidence, so do not reconstruct its summaries from the surviving suffix. No prior event is emitted on success. Resume at the next tick; never serialize an in-progress turn. The fixed capacities require no dynamic storage negotiation. Staging and caller bytes are separate from the owner.
+
+## Authoring and checks
+
+`crates/composition/src/river.rs` binds seven facets under Evening Drift. `crates/compiler/src/river.rs` checks the closed in-memory graph and emits a reviewed Rust type alias; the implementation is hand-written portable Rust. The fixed schedule, exact capacities and bindings are not interpreted at runtime. The alias itself adds no storage. `no_attachment` omits that facet and its update path but retains zeroed slots for the fixed record. `omitted` emits no simulation. No new LG26, LAP, general catalog provider or host ABI. No permission to execute project text.
+
+From a trusted checkout with the [build prerequisites](README.md), run `make test_river` and `make test`. Inspect `tests/river.ts` for independent positions, targets and ordered events and `tests/river.py` for generated source, linked controls and budgets. Compare all bytes separately across native and Wasm and cross-restore suffixes. Prediction: after the first lit visit, a changed current takes the old route to Reeds; next time spot 5 returns to Willow. Mask the light on an initial Reach visit and the later choice changes. Move dusk, suppress a signal, remove attachment, break a save. No logic in the inhabitant may consult the test case.
+
+## Measured proof
+
+One local `make test` run, macOS arm64, rustc 1.100.0-nightly c656540d6, optimized single codegen unit, fat LTO on probes, panic abort. 100 warm-up voyages of 18 ticks, then median of five batches each with 6,000 starts and 108,000 ticks. Host budget 100 ms per batch, 1 KiB owner, 32 KiB per Wasm test artifact. These are regression ceilings, not hardware predictions. Owner excludes stack, transfer buffers and test harness.
+
+| Profile | Owner | Native batch | Wasm probe | Boundaries per target | Cross-restores per direction |
+|---|---:|---:|---:|---:|---:|
+| full | 112 B | 1.394 ms | 6,210 B | 558 | 4,716 |
+| no_attachment | 112 B | 1.345 ms | 7,052 B | 486 | 3,564 |
+| omitted | no owner | not run | 189 B | no simulation | none |
+
+The reduced probe was larger. Don’t infer selection from size. The harness checks the alias, inspects native symbols (`choose` in both active profiles, `learn_attachment` only in full), exercises behavior including omission and verifies Wasm imports and allowed exports. That is not a symbol-level proof of removal inside stripped Wasm. The 180,000-step stress loop per selected profile checks rejection under load and 10,000 save cycles. Separate Rust tests exercise visibility, saturation, FIFO replacement and malformed records. AArch64 library compilation is not execution. No Raspberry Pi or browser performance claim.

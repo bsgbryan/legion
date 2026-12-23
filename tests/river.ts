@@ -1,0 +1,118 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Independent voyage predictions, not a second implementation of the captain.
+import { equal } from './fixture'
+
+declare const Bun: {
+  file(path: string): Blob
+  spawnSync(options: { cmd: string[], stdin: Uint8Array, timeout: number }): {
+    exitCode: number, stdout: Uint8Array
+  }
+}
+
+type Boundary = [position: number, target: number, ...events: number[]]
+const dock: Boundary = [0, 0]
+function voyage(target: number, release: number, arrival: number): Boundary[] {
+  return [[0, target, 1], [release, target, 2], [release, target, 3],
+    [arrival, target, 4], [0, 0, 5, 6], dock]
+}
+function vectors(full: boolean): Boundary[][] {
+  const willow = voyage(1, 4, 1)
+  // The new current is a surprise on the second trip. Only after landing at 3
+  // can the full captain deliberately release at 5 to get back to Willow.
+  const changed = full ? [...voyage(1, 4, 3), ...voyage(1, 5, 1)] : voyage(2, 5, 1)
+  const nights = [...willow, ...changed]
+  const reach = voyage(2, 5, 2)
+  const masked = voyage(2, 5, 2)
+  masked[4] = [0, 0, 6]
+  return [nights, [dock, dock, dock, ...nights],
+    [...willow, ...voyage(2, 5, 2), ...voyage(3, 6, 3), dock, dock, dock, dock, dock, dock],
+    [...reach, ...(full ? reach : willow)], [...masked, ...willow],
+    [[0, 1, 1], [0, 0, 7], dock, dock, dock, dock]]
+}
+
+function check(actual: Uint8Array, expected: Uint8Array, label: string) {
+  equal(actual.length, expected.length, `${label} length`)
+  for (let i = 0; i < expected.length; i++)
+    if (actual[i] !== expected[i]) equal(actual[i], expected[i], `${label} byte ${i}`)
+}
+function input(weather: number, budget: number, end: number, start = 0, save?: Uint8Array) {
+  const record = new Uint8Array(84)
+  record.set([weather, budget, end, start])
+  if (save) record.set(save.subarray(0, 80), 4)
+  return record
+}
+function native(path: string, records: Uint8Array[]) {
+  const stdin = new Uint8Array(records.length * 84)
+  records.forEach((record, i) => stdin.set(record, i * 84))
+  const result = Bun.spawnSync({ cmd: [path], stdin, timeout: 10000 })
+  equal(result.exitCode, 0, path)
+  equal(result.stdout.length, records.length * 88, `${path} output`)
+  return records.map((_, i) => result.stdout.subarray(i * 88, i * 88 + 88))
+}
+
+for (const profile of ['full', 'no_attachment', 'omitted']) {
+  const path = `target/river/${profile}`
+  const bytes = await Bun.file(`${path}.wasm`).arrayBuffer()
+  if (bytes.byteLength > 32768) throw new Error(`${profile}: Wasm exceeds 32 KiB`)
+  const module = new WebAssembly.Module(bytes)
+  equal(WebAssembly.Module.imports(module).length, 0, `${profile} imports`)
+  const allowed = new Map([['river', 'function'], ['memory', 'memory'],
+    ['__data_end', 'global'], ['__heap_base', 'global']])
+  for (const item of WebAssembly.Module.exports(module))
+    if (allowed.get(item.name) !== item.kind) throw new Error(`${profile}: unexpected export ${item.name}`)
+  const probe = new WebAssembly.Instance(module).exports.river
+  if (typeof probe !== 'function') throw new Error(`${profile}: missing river probe`)
+  const wasm = (record: Uint8Array) => {
+    const view = new DataView(record.buffer, record.byteOffset, record.byteLength)
+    const words = Array.from({ length: 10 }, (_, i) => view.getBigUint64(4 + i * 8, true))
+    const out = new Uint8Array(88)
+    const result = new DataView(out.buffer)
+    for (let i = 0; i < 11; i++) result.setBigUint64(i * 8, probe(view.getUint32(0, true), i, ...words), true)
+    return out
+  }
+  if (profile === 'omitted') {
+    const request = input(0, 1, 8)
+    check(native(path, [request])[0], new Uint8Array(88), 'native omitted')
+    check(wasm(request), new Uint8Array(88), 'Wasm omitted')
+    console.log(`omitted: no captain output, ${bytes.byteLength} Wasm bytes`)
+    continue
+  }
+
+  let boundaries = 0
+  let restores = 0
+  for (const [weather, expected] of vectors(profile === 'full').entries()) {
+    const baseline = native(path, expected.map((_, i) => input(weather, 8, i + 1)))
+    for (const budget of [1, 2, 3, 4, 0, 8]) {
+      const requests = expected.map((_, i) => input(weather, budget, i + 1))
+      const local = native(path, requests)
+      const remote = requests.map(wasm)
+      const reverse: Uint8Array[] = []
+      const label = `${profile} weather ${weather} allowance ${budget}`
+      expected.forEach(([position, target, ...events], i) => {
+        const tick = i + 1
+        const at = `${label} tick ${tick}`
+        const clock = new Uint8Array(8)
+        new DataView(clock.buffer).setBigUint64(0, BigInt(tick), true)
+        check(local[i].subarray(21, 29), clock, `${at} clock`)
+        equal(local[i][29], position, `${at} position`)
+        equal(local[i][30], target, `${at} target`)
+        check(local[i].subarray(80), Uint8Array.of(events.length, ...events, ...Array(7 - events.length).fill(0)), `${at} trace`)
+        check(local[i], baseline[i], `${at} native scheduling`)
+        check(remote[i], baseline[i], `${at} Wasm`)
+        boundaries++
+        // Compare every suffix boundary, not just a final dock that could hide a lost commitment.
+        for (let end = tick + 1; end <= expected.length; end++) {
+          check(wasm(input(weather, budget, end, tick, local[i])), baseline[end - 1],
+            `${at} native→Wasm to ${end}`)
+          reverse.push(input(weather, budget, end, tick, remote[i]))
+        }
+      })
+      native(path, reverse).forEach((out, i) => {
+        const [, , end, start] = reverse[i]
+        check(out, baseline[end - 1], `${label} Wasm→native ${start} to ${end}`)
+      })
+      restores += reverse.length
+    }
+  }
+  console.log(`${profile}: ${boundaries} boundaries per target, ${restores} restores each way, ${bytes.byteLength} Wasm bytes`)
+}

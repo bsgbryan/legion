@@ -3,9 +3,9 @@ strict := -D warnings -D missing_docs
 host := $(strict) -D linker-messages
 wasm := wasm32-unknown-unknown
 arm := aarch64-unknown-none-softfloat
-.PHONY: test test_licensing test_unit test_targets test_conformance test_composition test_discovery test_manifest test_protocol test_authoring test_specialization test_world
+.PHONY: test test_licensing test_unit test_targets test_conformance test_composition test_discovery test_manifest test_protocol test_authoring test_specialization test_world test_river
 
-test: test_licensing test_unit test_targets test_conformance test_composition test_discovery test_manifest test_protocol test_authoring test_specialization test_world
+test: test_licensing test_unit test_targets test_conformance test_composition test_discovery test_manifest test_protocol test_authoring test_specialization test_world test_river
 
 test_licensing:
 	python3 -B tests/audit.py -v
@@ -98,3 +98,6 @@ test_world:
 	rustc $(ferry_wasm) -o $(ferry)/silent.wasm
 	tsc --strict --noEmit --target es2022 --module esnext --moduleResolution bundler tests/ferry.ts
 	bun tests/ferry.ts
+
+test_river:
+	python3 -B tests/river.py

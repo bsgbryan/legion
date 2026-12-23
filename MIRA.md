@@ -134,6 +134,14 @@ Try the same evening twice with the same starting state, seed and inputs, once w
 
 **Before we turn this into rules:** inspect the [existing Ferry proof](ARCHITECTURE.md#the-phase-29-contract) for what it actually demonstrates about the warning, belief and decision. It doesn’t yet simulate this woman’s routines. Search for reusable behavior before writing new pieces. Decide together how she learns a routine, what she remembers and forgets, what makes a drift safe, what can interrupt it and how she weighs an obligation against time of her own. Specify bounds, ordering, failure and recovery before implementing. Don’t quietly answer those questions by choosing convenient numbers.
 
+## A Life of Her Own · 0.8.0
+
+Could Mira forget an evening at Willow and still want to go back?
+
+In the [headless river fixture](RIVER.md), Willow keeps its identity whether or not Mira recognizes it. An experience records what happened to her there. An expectation is what she thinks she’ll find next time. An attachment is how much the place has come to matter to her. She keeps the last eight experiences, forgetting the oldest first. A learned attachment can outlast the evening that helped form it. She needn’t develop one at all.
+
+Try the same evening sealed and then with an observer. With the same starting facts and no intervention, her choices and the boat’s journey should agree. This is a narrower experiment than the portrait above, separate from the [original Ferry warning](WORLD.md). It doesn’t need a camera, a voice or the sound of the engine.
+
 ---
 
 *From the closing of the naming note:*
