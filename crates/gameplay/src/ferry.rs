@@ -6,7 +6,7 @@ use crate::{
   checkpoint::{self, Snapshot},
   events::{Event, Events},
   identity::{Epoch, Epochs, WorldId},
-  knowledge::Condition,
+  knowledge::{COLLAPSE, Condition},
   observation::{Dock, View},
   participation::{self, Action, Grant, Grants, Mode, Principal, Request, Right},
   turn::{self, Phase, Turn},
@@ -156,14 +156,14 @@ impl<const REPORT: bool> Ferry<REPORT> {
           Some(Action::Hold) => events.push(Event::Held),
           None => true,
         },
-        Phase::Sense if tick == 10 => {
+        Phase::Sense if tick == COLLAPSE => {
           state.crossing = Condition::Impassable;
           state.knowledge.witness_collapse();
           events.push(Event::Collapse)
             && events.push(Event::Seen)
             && (!REPORT || (state.knowledge.send_warning() && events.push(Event::Sent)))
         }
-        Phase::Deliver if REPORT && tick == 12 => {
+        Phase::Deliver if REPORT && state.knowledge.report.due() == Some(tick) => {
           state.knowledge.receive(tick) && events.push(Event::Received)
         }
         Phase::Decide if state.knowledge.requests_help(tick, action == Some(Action::Hold)) => {
@@ -282,6 +282,35 @@ mod tests {
           assert_eq!(run::<true>(repair, hold, budget), run::<true>(repair, hold, 1));
           assert_eq!(run::<false>(repair, hold, budget), run::<false>(repair, hold, 1));
         }
+      }
+    }
+  }
+  #[test]
+  fn moving_delivery_moves_the_only_decision() {
+    for (delivery, decision) in [(11, 12), (17, 18)] {
+      let mut f = start::<true>(&mut Epochs::default(), Mode::Unattended);
+      f.empty_prefix([(); 9]).unwrap();
+      f.empty(10).unwrap();
+      finish(&mut f, 1);
+      // Change only transit time, not the observation or the F29/1 save format.
+      let mail = &mut f.state.knowledge.report;
+      let warning = mail.deliver(12).unwrap();
+      mail.send(10, delivery, warning).unwrap();
+      for tick in 11..=20 {
+        f.empty(tick).unwrap();
+        finish(&mut f, 1);
+        let expected: &[Event] = if tick == delivery {
+          &[Event::Received]
+        } else if tick == decision {
+          &[Event::Help]
+        } else {
+          &[]
+        };
+        assert_eq!(f.trace.ordered(), expected);
+        assert_eq!(f.state.help, tick >= decision);
+        let belief = f.state.knowledge.operator;
+        assert_eq!(belief.learned, if tick >= delivery { delivery } else { 0 });
+        assert_eq!(belief.observed, if tick >= delivery { 10 } else { 0 });
       }
     }
   }

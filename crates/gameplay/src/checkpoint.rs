@@ -4,7 +4,7 @@
 use crate::{
   capacity::{Capacity, Resource},
   identity::WorldId,
-  knowledge::{Condition, Knowledge},
+  knowledge::{COLLAPSE, DELIVERY, Condition, Knowledge},
 };
 
 /// Canonical extent including three reserved bytes.
@@ -89,15 +89,16 @@ impl<const REPORT: bool> Snapshot<REPORT> {
     }
     let word = |i: usize| u64::from_le_bytes(src[i..i + 8].try_into().unwrap());
     let tick = word(24);
-    let transit = REPORT && (10..12).contains(&tick);
-    let warned = REPORT && tick >= 12;
+    let transit = REPORT && (COLLAPSE..DELIVERY).contains(&tick);
+    let warned = REPORT && tick >= DELIVERY;
+    let learned = word(48);
     if word(32) != 4
-      || word(40) != if transit { 12 } else { 0 }
-      || word(48) != if warned { 12 } else { 0 }
-      || (tick <= 10 && src[57] != (tick == 10) as u8)
-      || src[58] != (tick >= 10) as u8
+      || word(40) != if transit { DELIVERY } else { 0 }
+      || learned != if warned { DELIVERY } else { 0 }
+      || (tick <= COLLAPSE && src[57] != (tick == COLLAPSE) as u8)
+      || src[58] != (tick >= COLLAPSE) as u8
       || src[59] != warned as u8
-      || (src[60] == 1 && !(warned && tick >= 13))
+      || (src[60] == 1 && !(warned && tick > learned))
     {
       return Err(Error::InvalidState);
     }
@@ -107,15 +108,15 @@ impl<const REPORT: bool> Snapshot<REPORT> {
     if src[57] == 1 {
       state.crossing = Condition::Impassable;
     }
-    if tick >= 10 {
+    if tick >= COLLAPSE {
       state.knowledge.witness_collapse();
     }
     // Restore evidence, not the host-visible events which originally caused it.
-    if REPORT && tick >= 10 {
+    if REPORT && tick >= COLLAPSE {
       if !state.knowledge.send_warning() {
         return Err(Error::InvalidState);
       }
-      if warned && !state.knowledge.receive(12) {
+      if warned && !state.knowledge.receive(learned) {
         return Err(Error::InvalidState);
       }
     }

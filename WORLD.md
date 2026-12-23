@@ -66,11 +66,13 @@ A participation Composition describes requested relationships, not authorization
 
 A grant binds incarnation, world, principal, target, right, non-reused grant serial and half-open interval of target ticks `[first, end)`. Reject empty intervals, mismatches, expiry and revocation. Grant changes occur only at completed boundaries, before the next batch. Already accepted actions stand. On release or expiry resume autonomy without replacing the agent. Saving confers no access; restore needs fresh grants. Grant status alone has no effect on the Ferry: absent a permitted override, the operator acts autonomously. For observer reads use the completed tick for interval checks. Revocation prevents future reads; it cannot erase facts already disclosed.
 
-Ferry accepts zero or one command per tick: `Repair` on 11 with crossing influence, or `Hold` on 13 with operator control. `Hold` suppresses that decision only, not the report or the memory. Check authority before applicability. Record only the normalized `(tick, command)` for replay; targets are fixed by command. Duplicate commands exceed the batch capacity. Replaying a recorded history in a trusted test does not open a command channel in a sealed run.
+Ferry accepts zero or one command per tick: `Repair` on 11 with crossing influence, or `Hold` on 13 with operator control. These are fixed F29/1 input slots, not triggers for autonomous behavior. An authorized `Hold` emits `7` even without a report. It suppresses only a decision on that tick, not the report or the memory. Check authority before applicability. Record only the normalized `(tick, command)` for replay; targets are fixed by command. Duplicate commands exceed the batch capacity. Replaying a recorded history in a trusted test does not open a command channel in a sealed run.
 
 ## 7. Individual knowledge
 
 Use a typed crossing condition, not an English string. Both agents initially believe `Open` from direct prior experience at tick 0. The witness observes the collapse firsthand at 10. The operator has no view of the bridge. A trusted report carries `Impassable`, observed at 10 by object 2, addressed to 3 for delivery at 12. On receipt the operator retains the source and original observation time separately from learning time 12. This fixture has one source and accepts it without uncertainty. No other evidence arrives. A repair is unseen by both. Neither a route query nor an observer may refresh a belief from global truth.
+
+What if the warning took longer? Delivery follows the pending report’s due time. Only learning `Impassable` from the witness at tick L gives the operator a chance to request help, on tick L + 1 if representable. A hold consumes that chance without postponing it. The observation time, current crossing and public command slots do not decide when to ask. Tests move delivery to 11 and 17 and expect requests at 12 and 18 respectively; those are counterexamples to a fixed decision date, not additional valid F29/1 checkpoints.
 
 A larger world must specify retention, uncertainty, evidence conflicts and forgetting before selecting those behaviors. No universal memory component or model call is required. Omission of speech synthesis must not remove the message.
 
@@ -136,7 +138,7 @@ Reachability: high-water mark 4. Witness believes closed iff tick ≥10. Actual 
 
 ## 11. The Ferry oracle
 
-Phase order on each tick: (1) apply intervention or latch the one-tick hold; (2) change the crossing, perceive and optionally send; (3) deliver due testimony; (4) decide and publish. Inactive phases do nothing. At 10 emit `1` collapse, `2` witness learns and, only with reporting selected, `3` send. At 11 a repair emits `4`. At 12 delivery emits `5`. At 13 emit `6` request iff the operator believes closed and is not held; `Hold` emits `7` in phase 1 instead. The boat is not automatically provided. No repeated decisions after 13.
+Phase order on each tick: (1) apply intervention or latch the one-tick hold; (2) change the crossing, perceive and optionally send; (3) deliver due testimony; (4) decide and publish. Inactive phases do nothing. At 10 emit `1` collapse, `2` witness learns and, only with reporting selected, `3` send. At 11 a repair emits `4`. With reporting enabled, delivery emits `5` at 12, so the next-tick rule in §7 yields `6` request at 13 unless held. The boat is not automatically provided.
 
 | Completed tick | Actual / witness / operator (0 open, 1 closed) | Due | Help | Ordered event tags |
 |---|---|---:|---:|---|

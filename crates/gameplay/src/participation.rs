@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Trusted host policy authorizes issuance. Tokens check the relationship,
 //! not the identity of an untrusted caller or the honesty of the host.
-use crate::identity::{Epoch, WorldId};
+use crate::{
+  identity::{Epoch, WorldId},
+  knowledge::{COLLAPSE, DELIVERY},
+};
 use core::num::NonZeroU64;
 
 /// Host-authenticated participant name.
@@ -61,7 +64,7 @@ pub enum Error {
 pub enum Action {
   /// Restore the crossing at 11.
   Repair = 1,
-  /// Suppress only the decision at 13.
+  /// Suppress any decision on the command tick, without delaying it.
   Hold = 2,
 }
 /// One submitted command with authenticated caller and current lease.
@@ -136,9 +139,11 @@ impl Grants {
   /// Normalize after authority, before latching. Only the action enters simulation.
   #[inline(never)]
   pub fn authorize_command(&self, tick: u64, request: Request) -> Result<Action, Error> {
+    // F29/1 input slots are public even when no warning was sent. Checking
+    // the operator's belief here would disclose it through command rejection.
     let (right, due, action) = match request.code {
-      1 => (Right::Repair, 11, Action::Repair),
-      2 => (Right::Control, 13, Action::Hold),
+      1 => (Right::Repair, COLLAPSE + 1, Action::Repair),
+      2 => (Right::Control, DELIVERY + 1, Action::Hold),
       _ => return Err(Error::InvalidCommand),
     };
     self.check(tick, request.caller, request.grant, right)?;

@@ -2,6 +2,12 @@
 //! What each resident knows. Neither receipt nor a decision reads the bridge.
 use crate::events::Mail;
 
+// F29/1 schedules a world event, never an answer. Keep the scenario's
+// public intervention windows independent of whether a report was sent.
+pub(crate) const COLLAPSE: u64 = 10;
+const TRANSIT: u64 = 2;
+pub(crate) const DELIVERY: u64 = COLLAPSE + TRANSIT;
+
 /// The fact asserted, not necessarily the current condition.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 #[repr(u8)]
@@ -51,30 +57,47 @@ impl Knowledge {
   /// Record the scheduled perception, even when reporting is omitted.
   pub fn witness_collapse(&mut self) {
     self.witness =
-      Belief { condition: Condition::Impassable, source: Source::Direct, observed: 10, learned: 10 };
+      Belief { condition: Condition::Impassable, source: Source::Direct, observed: COLLAPSE, learned: COLLAPSE };
   }
   /// Reserve the only delivery slot after perception at 10.
   #[inline(never)]
   #[must_use]
   pub fn send_warning(&mut self) -> bool {
-    self.witness.condition == Condition::Impassable && self.report.send(10, 12, Warning).is_ok()
+    let now = self.witness.learned;
+    self.witness.condition == Condition::Impassable
+      && now.checked_add(TRANSIT).is_some_and(|due| self.report.send(now, due, Warning).is_ok())
   }
   /// Deliver once. The original observation time survives the trip.
   pub fn receive(&mut self, tick: u64) -> bool {
     let Some(Warning) = self.report.deliver(tick) else { return false };
     self.operator =
-      Belief { condition: Condition::Impassable, source: Source::Witness, observed: 10, learned: tick };
+      Belief { condition: Condition::Impassable, source: Source::Witness, observed: COLLAPSE, learned: tick };
     true
   }
-  /// Decide once at 13; a hold suppresses rather than postpones the choice.
+  /// Only the tick after learning from the witness offers a choice. A hold
+  /// suppresses it; neither a later tick nor clock wrap offers another.
   pub fn requests_help(&self, tick: u64, held: bool) -> bool {
-    tick == 13 && !held && self.operator.condition == Condition::Impassable
+    !held
+      && self.operator.source == Source::Witness
+      && self.operator.condition == Condition::Impassable
+      && self.operator.learned.checked_add(1) == Some(tick)
   }
 }
 
 #[cfg(test)]
 mod tests {
   use super::*;
+  #[test]
+  fn only_testimony_opens_a_decision_and_time_never_wraps() {
+    let mut k = Knowledge::default();
+    k.witness_collapse();
+    k.operator = k.witness;
+    assert!(!k.requests_help(11, false));
+    k.report.send(10, u64::MAX, Warning).unwrap();
+    assert!(k.receive(u64::MAX));
+    assert!(!k.requests_help(u64::MAX, false));
+    assert!(!k.requests_help(0, false));
+  }
   #[test]
   fn absence_of_evidence_and_old_news() {
     let mut k = Knowledge::default();
