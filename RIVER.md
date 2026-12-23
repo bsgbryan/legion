@@ -82,3 +82,30 @@ One local `make test` run, macOS arm64, rustc 1.100.0-nightly c656540d6, optimiz
 | omitted | no owner | not run | 189 B | no simulation | none |
 
 Before adding the two sample fields the native owner measured 112 B. It now costs 16 B more on this build; the checkpoint remains 80 B. The timing workload uses ordinary voyages; stress alternates listening and pauses every 18 ticks. The reduced probe was larger. Don’t infer selection from size. The harness checks the alias, inspects native symbols (`choose` in both active profiles, `learn_attachment` only in full), exercises behavior including omission and verifies Wasm imports and allowed exports. That is not a symbol-level proof of removal inside stripped Wasm. The 180,000-step stress loop per selected profile checks rejection under load and 10,000 save cycles. Separate Rust tests exercise visibility, saturation, FIFO replacement and malformed records. AArch64 library compilation is not execution. No Raspberry Pi or browser performance claim.
+
+## Something Worth Seeing · 0.9.0 contract
+
+What if someone mentions the light Mira missed? Bryan Maynard chose fallible testimony, curiosity before unguided exploration but after positive personal preferences, and a separate research checkpoint. This is the target contract for the extended fixture, not a change to River or an SDK. The unnamed speaker is not a new authored inhabitant.
+
+One trusted owner submits a copied Frame as before. When submitting tick T it may also reserve one Account: a nonzero local u8 speaker claims light at landing 1…3 at observation tick O (1 ≤ O ≤ T), to be spoken at D > T. This typed assertion need not be true. Never check the physical light to authenticate it. Age is measured since O, not receipt. An account is fresh for ages 0…23 ticks (four six-step example voyages, a fixture budget, not a clock schedule). Require D − O < 24. No deadline addition or wrap. One slot covers transit, receipt and investigation. Check turn/time, validity, replay, then occupancy before mutation. Reject O no newer than the last completed account’s observation, even from another source: this small fixture orders one stream, not multiple independent witnesses. A busy slot, even on its last boundary, rejects a competing reservation without consuming the tick; retry without it or send newer evidence later. Copy inputs remain caller-owned. No implicit queue.
+
+1. Input forgets a stale account before any choice. A fresh account heard on a previous boundary becomes a question: might I see that light? This disposition is specific to reports of interesting light, not a truth judgment.
+2. Sense retains the ordinary attention rule. Only an actual notice at the reported place can answer a question: light, or observed darkness under clear skies. Cloudy darkness, masking, listening, a different landing or mere arrival cannot. An answer concerns this visit, not the speaker’s honesty. Normal firsthand learning is unchanged.
+3. Deliver consumes due speech once. Both an accepted exchange and audible speech are required. Otherwise discard the message without learning. Receipt alone never changes recognition, expectation, attachment, episodes or chart. No report rewrites an existing plan.
+4. Decide preserves all duty, rest, availability and safety gates. Among open routes, choose an existing positive preference first, then an open question, then ordinary novelty. A commitment survives loss of curiosity; interruption alone does not answer anything. View and ordered tags remain unchanged. Inspect account stages only in trusted research saves, never through the camera.
+
+Valid: offer at 5 about the Reach at 5, hear at 6, consider at 7. Invalid: offer at 5 about 6, or deliver at 5. A silent delivery cannot create a question. Move the report and the first eligible decision moves; neither number is a gameplay condition.
+
+### RIV2 · trusted fixture only
+
+Exactly 104 unaligned bytes. Offsets 0–79 follow RIV1 except magic RIV2. No migration or cross-reading; retain the original profile, world, timing and canonical state checks. The suffix uses little-endian integers:
+
+| Bytes | Meaning |
+|---|---|
+| 80 | 0 empty, 1 in transit, 2 heard, 3 wondering |
+| 81–82 | Speaker and claimed landing; both zero when empty |
+| 83–87 | Reserved zero |
+| 88–95 | O; when empty, the last retired O (zero initially), for replay suppression only |
+| 96–103 | D, also actual receipt time when heard; zero when empty |
+
+O cannot exceed completed time. A retired O must precede it. Active records require valid identity, landing and chronology, freshness now and at D, and respectively D greater than, equal to or less than completed time. Restore only when idle; check length, revision/profile, world and structural invariants before replacement. No prior events on success; no mutation on error. Structural validity does not establish history. The single latest O subsumes older replay markers. RIV1 reserved bytes stay zero. No conversation transcript, speaker biography or viewer state is stored.

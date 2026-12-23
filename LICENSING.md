@@ -17,3 +17,5 @@ Phase 28 extends the approved compiler and runtime: `legion-cli` now uses both `
 Phase 29 extends the existing `legion-gameplay` runtime and tests under the recorded terms, without new packages or dependency edges. The headless Ferry uses handwritten Rust and test-only native and Wasm probes. See [the reviewed paths](PROVENANCE.md#phase-29--headless-ferry-implementation-070); `target/phase29/` is disposable build output, not a distribution.
 
 The 0.8.0 headless river demonstration, authored behaviors, compiler selection and validation extend the existing Legion runtime, tooling and examples under Bryan’s recorded approval in [PROVENANCE.md](PROVENANCE.md). No package or dependency added. This decision does not license an independent island game. Review actual artifacts separately before distribution.
+
+The 0.9.0 headless testimony fixture extends the same reviewed Legion runtime, authoring, compiler, examples and tests. See [the approval and path record](PROVENANCE.md#something-worth-seeing--090). No new license boundary.
