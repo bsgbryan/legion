@@ -1,5 +1,11 @@
 # Legion project context
 
+## Starting or resuming
+
+Start with the current request. Once per session, where the local owner has opted in for this workspace, consult their owner-only `~/.config/mira-context/MIRA.md` if available and permitted. Keep it private; never copy it into project files. Skip absent or untrusted local guidance. No profile is required or grants authority. This is distinct from the [fictional captain](MIRA.md).
+
+For a handoff or next phase, read [CONTINUITY.md](CONTINUITY.md), check the working tree, HEAD and relevant sources, then follow only the links the task needs. Preserve the mandatory checks below. Direction is not execution permission.
+
 ## How development works
 
 ChatGPT drives the day-to-day technical development of Legion. Bryan Maynard sets the project's goals and priorities and relies on ChatGPT's expertise to propose architecture, write Rust code, debug problems, and design and run tests.
@@ -94,6 +100,6 @@ Bryan approved worlds independent of participation, including sealed worlds. Gam
 
 Follow [the island design](ARCHITECTURE.md#a-world-without-a-player). Share meaningful properties across simulation and procedural presentation. Adapt presentation to hardware without changing authoritative history, available actions or authorized information. Never silently shrink a world to fit. Keep model integration, GPU acceleration and new toolchains separate proposals requiring review.
 
-**Bryan Maynard approved implementation of all twelve Phase 29 deliverables in [WORLD.md](WORLD.md), targeting Legion 0.7.0.** Deliverable 1 established the contract in source `29b19e0` and wiki `931ffae`. Deliverables 2–12 implement the headless proof locally. Run `make test_world` as part of `make test`; see [the evidence](WORLD.md#measured-proof). Next: review the 0.7.0 source and wiki before any publication. Phase 30 is a separate design discussion, not implementation authority. Apply the licensing, provenance, correctness and seven-category validation requirements above. Keep the contract, tests and wiki synchronized; distinguish expected results from measured evidence.
+**Bryan Maynard approved implementation of all twelve Phase 29 deliverables in [WORLD.md](WORLD.md), targeting Legion 0.7.0.** Deliverable 1 established the contract in source `29b19e0` and wiki `931ffae`. Deliverables 2–12 completed the headless proof in the published 0.7.0 source (`31231cd`, companion wiki `579bbba`). Run `make test_world` as part of `make test`; see [the evidence](WORLD.md#measured-proof). The [current handoff](CONTINUITY.md) distinguishes subsequent design and browser experiments from production Phase 30 implementation authority. Apply the licensing, provenance, correctness and seven-category validation requirements above. Keep the contract, tests and wiki synchronized; distinguish expected results from measured evidence.
 
 This approval covers the headless Ferry proof, not a production ABI, permanent save format, host integration or publication. Preserve Frea’s TypeScript ECS and HOS v0.33.0’s existing core pin. See the [roadmap](https://github.com/bsgbryan/legion/wiki/Build-pipeline) for the proposed browser host (30), native host (31) and persistent island (32). Obtain separate approval before publishing. Recheck source and wiki working trees, upstream tips and release licensing before pushing.

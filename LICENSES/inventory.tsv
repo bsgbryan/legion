@@ -3,6 +3,7 @@ path	group	kind	sha256
 AGENTS.md	foundation	document	-
 ARCHITECTURE.md	foundation	document	-
 AUTHORING.md	authoring	document	-
+CONTINUITY.md	foundation	document	-
 CONTRIBUTING.md	foundation	document	-
 Cargo.lock	foundation	metadata	-
 Cargo.toml	foundation	metadata	-
