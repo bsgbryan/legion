@@ -87,3 +87,5 @@ Limited attention extends the pending 0.8.0 fixture at `8039adc` under the same 
 ## Something Worth Seeing · 0.9.0
 
 At 1650f4a Bryan Maynard approved the twelve headless deliverables, fallible attributed accounts, unresolved curiosity distinct from preference, RIV2 and original demonstration and verification as extensions of the existing Legion components under MIT OR Apache-2.0 to the extent he holds rights. Mira (ChatGPT) proposed the experiment and authored the fixture design in RIVER.md, this record and LICENSING.md. No imported material, dependency, separate game, production host or publication grant. Existing grants and notices remain unchanged.
+
+Authoring: ChatGPT extended `crates/composition/src/river.rs` with three local testimony facets, closed bindings and validation tests under the existing Composition grant.

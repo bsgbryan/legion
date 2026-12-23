@@ -20,6 +20,9 @@ const NOTICE: State<'static> = State::Component("person", "notice");
 const MEMORIES: State<'static> = State::Component("person", "memories");
 const EXPECTATIONS: State<'static> = State::Component("person", "expectations");
 const ATTACHMENT: State<'static> = State::Component("person", "attachment");
+const ACCOUNT: State<'static> = State::Component("person", "account");
+const QUESTION: State<'static> = State::Component("person", "question");
+const INQUIRY: State<'static> = State::Component("person", "investigation");
 const TIME: State<'static> = State::Component("person", "own time");
 const INTENTION: State<'static> = State::Component("person", "intention");
 const ACTIVITY: State<'static> = State::Component("person", "activity");
@@ -65,6 +68,11 @@ fn phase(
 /// Build the local definitions. Disabling attachment removes its provider and
 /// every access to it; it does not shrink the other facets or skip a phase.
 pub fn definitions(attachment: bool) -> Vec<Composition<'static>> {
+  selected(attachment, false)
+}
+
+/// Select the three testimony facets together. These are views of one bounded slot.
+pub fn selected(attachment: bool, curious: bool) -> Vec<Composition<'static>> {
   let mut defs = vec![
     facet(
       "Know a Place",
@@ -108,6 +116,32 @@ pub fn definitions(attachment: bool) -> Vec<Composition<'static>> {
     preferences.push(ATTACHMENT);
     learned.push(ATTACHMENT);
   }
+  if curious {
+    defs.extend([
+      facet(
+        "Receive an Account",
+        "Hear a claim, never a personal memory",
+        &[WORLD],
+        ACCOUNT,
+        vec![limit("accounts", 1)],
+      ),
+      facet(
+        "Wonder About Something",
+        "Keep one fresh question",
+        &[ACCOUNT],
+        QUESTION,
+        vec![limit("freshness", 24)],
+      ),
+      facet(
+        "Investigate a Question",
+        "Guide exploration until personal evidence answers",
+        &[QUESTION, NOTICE],
+        INQUIRY,
+        vec![],
+      ),
+    ]);
+    preferences.push(INQUIRY);
+  }
   defs.push(facet(
     "Time of Her Own",
     "Allow a personal activity without an audience or reward",
@@ -136,10 +170,23 @@ pub fn definitions(attachment: bool) -> Vec<Composition<'static>> {
   let parameters = defs.iter().flat_map(|d| d.parameters.iter().cloned()).collect();
   let mut requires = learned.clone();
   requires.extend([WORLD, BOAT, TIME, INTENTION]);
+  if curious {
+    requires.extend([ACCOUNT, QUESTION, INQUIRY]);
+  }
   let mut sense = learned.clone();
   sense.extend([WORLD, BOAT]);
   let mut decide = requires.clone();
   decide.push(ACTIVITY);
+  let mut input = vec![WORLD];
+  let mut delivery = vec![WORLD, NOTICE];
+  let mut delivered = vec![NOTICE];
+  if curious {
+    input.extend([ACCOUNT, QUESTION]);
+    sense.extend([QUESTION, INQUIRY]);
+    learned.extend([QUESTION, INQUIRY]);
+    delivery.push(ACCOUNT);
+    delivered.push(ACCOUNT);
+  }
   defs.push(Composition {
     name: "Evening Drift",
     intent: "Choose, interrupt or finish a drift in response to conditions",
@@ -149,9 +196,21 @@ pub fn definitions(attachment: bool) -> Vec<Composition<'static>> {
     requires,
     provides: vec![ACTIVITY],
     rules: vec![
-      phase("Input", vec![], vec![], vec![WORLD], vec![WORLD]),
+      phase(
+        "Input",
+        vec![],
+        if curious { vec!["freshness"] } else { vec![] },
+        input.clone(),
+        input,
+      ),
       phase("Sense", vec!["Input"], vec!["places", "memories", "expectations"], sense, learned),
-      phase("Deliver", vec!["Sense"], vec![], vec![WORLD, NOTICE], vec![NOTICE]),
+      phase(
+        "Deliver",
+        vec!["Sense"],
+        if curious { vec!["accounts"] } else { vec![] },
+        delivery,
+        delivered,
+      ),
       phase(
         "Decide",
         vec!["Deliver"],
@@ -168,7 +227,12 @@ pub fn definitions(attachment: bool) -> Vec<Composition<'static>> {
 
 /// Concrete fixture bindings. `captain` is a local participant, not a durable ID.
 pub fn instance() -> Instance<'static> {
-  Instance {
+  selection(false)
+}
+
+/// Bind the closed account capacity and freshness budget only for RIV2.
+pub fn selection(curious: bool) -> Instance<'static> {
+  let mut root = Instance {
     name: "river",
     target: "Evening Drift",
     roles: vec![("person", "captain")],
@@ -179,7 +243,11 @@ pub fn instance() -> Instance<'static> {
       ("intentions", Value::Number(1)),
       ("activities", Value::Number(1)),
     ],
+  };
+  if curious {
+    root.values.extend([("accounts", Value::Number(1)), ("freshness", Value::Number(24))]);
   }
+  root
 }
 
 /// Host facts for Composition validation, not permission to run arbitrary actions.
@@ -220,6 +288,29 @@ mod tests {
         plan.root.definition.rules[3].behavior.actions()[0].reads.contains(&ATTACHMENT),
         enabled
       );
+    }
+  }
+
+  #[test]
+  fn an_account_is_not_an_attachment() {
+    for attachment in [false, true] {
+      let mut defs = selected(attachment, true);
+      defs.reverse();
+      let mut root = selection(true);
+      let plan = validate(&defs, &[], &root, &environment()).unwrap();
+      assert_eq!(plan.root.children.len(), 9 + usize::from(attachment));
+      let phases = &plan.root.definition.rules;
+      assert!(phases[2].behavior.actions()[0].writes.contains(&ACCOUNT));
+      assert!(!phases[2].behavior.actions()[0].writes.contains(&MEMORIES));
+      assert!(phases[3].behavior.actions()[0].reads.contains(&INQUIRY));
+      for (key, bad) in [("freshness", 25), ("accounts", 2)] {
+        root.values.iter_mut().find(|v| v.0 == key).unwrap().1 = Value::Number(bad);
+        assert_eq!(
+          validate(&defs, &[], &root, &environment()).unwrap_err(),
+          crate::error("river", "invalid value", key)
+        );
+        root = selection(true);
+      }
     }
   }
 
