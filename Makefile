@@ -100,4 +100,5 @@ test_world:
 	bun tests/ferry.ts
 
 test_river:
+	RUSTFLAGS="$(host)" cargo test --locked -p legion-gameplay --example story
 	python3 -B tests/river.py

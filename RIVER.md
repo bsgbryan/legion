@@ -127,3 +127,7 @@ Local pre-version-bump `make test`, macOS arm64, rustc 1.100.0-nightly c656540d6
 | omitted | none | none | not run | 189 B | none | none |
 
 Native linked controls check delivery, choice and learned attachment separately. Wasm checks imports, exports and behavior, not internal symbol absence. Each active profile runs 180,000 stress ticks and 10,000 save cycles; the extended profiles contend for the occupied slot and recover after silent delivery. A separate 1,000-cycle test hears reports, rejects repeated offers through expiry and restores the watermark. No physical board or browser timing claim.
+
+### Watch the choice
+
+Run `cargo run --locked -p legion-gameplay --example story`. The first evening Willow is closed. Each later departure has all three routes open. Predict the second destination before reading the observations. The trusted narrator uses completed events and RIV2 bytes, never a camera feed. Compare the silent delivery to the heard one, then look for the difference between darkness and cloud. If hearing alone raises attachment, run `make test_river` and compare bytes 33–74 at receipt against the previous boundary. Restore before delivery and replay the same hearing conditions, not another offer.
