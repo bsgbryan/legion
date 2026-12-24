@@ -74,3 +74,26 @@ Expect 72 bytes of simulation storage, a gate bound to the shared Door implement
 The CLI currently binds only the compiled village profile. Rust hosts supply their own reviewed `Profile`, permissions, evidence, policy and callbacks. The CLI depends on authoring and the village compiler, which depends on authoring. Only authoring depends on Composition. The core and portable gameplay packages are independent. No plugin loading, autonomous new executable behavior, persistent proposal store, first-party model or production host SDK is included. [LAP v1](PROTOCOL.md) is for development. [LG26](FORMAT.md) describes requirements, not the future gameplay ABI.
 
 `make test_protocol` drives disposable projects through the real binary. `make test_authoring` compares native and Wasm review results with independent expectations. On macOS arm64, rustc 1.100.0-nightly c656540d6, optimized, Bun 1.4.5: 128 native cycles took 99.2 ms in one run (three-second regression budget); 145 observations agreed. The stripped Wasm test fixture was 464,538 bytes (under 640 KiB), with no imports and one function export. These are tooling measurements, not Pi or game performance. Run `make test` for the full gates.
+
+## What Did You Have in Mind? · 0.11.0 investigation
+
+At 3/10 health, a crystal adds ten to the maximum. Do we end at 3/20 or 13/20? One contract establishes the first. That is not evidence that the designer wanted the first. Never turn missing functionality into a creative decision, or unresolved meaning into a technical requirement. Ask about the observable fork, explain the cost of getting it wrong, recommend a path where justified and defer incidental details. No ornithology exam for adding a bird.
+
+### Division of responsibility
+
+| Owner | Decides or proposes | Cannot establish |
+|---|---|---|
+| Design-time agent | Propose meanings, observable requirements, alternatives, reuse and gaps | Acceptance or implementation approval |
+| Deterministic validator | Check declarations, bindings, dependencies, permissions, budgets and current decisions | Whether the words captured the author's intention |
+| Execution planner | Filter reviewed equivalents per computation by capabilities, numerical contract, residency, transfers, synchronization, failure and measured costs | Equivalence from a label or creative intent from speed |
+| Specializing compiler | Emit only approved selections; verify reproducibility, inclusion and omission | Permission to invent behavior |
+
+A Composition can span domains. A pickup may require exact authoritative arithmetic while a flash can disappear. No GPU backend, generated gameplay, automatic publication or model dependency follows from a design report. The approved native and Wasm paths remain separate from estimates.
+
+### Independent artifact-only trial (future; not run)
+
+Bryan supplies the request. A separate coordinator freezes a single code-free packet from the reviewed public contract export, including vocabulary, scope, examples, exclusions, constraints, evidence limits and execution facts. Add only explicitly approved, current decision summaries, never raw project text. Record packet revision, exact bytes and tool version outside participants' contexts. Review for solutions, private data, code, prompts, links and accidental hints; do not include this guide, internal policies, test cases, scorer, repository files, tool transcripts or earlier discussions.
+
+Give fresh isolated Mira and Tess sessions identical copies plus the request. Neither may inspect repositories or code, use general LAP, shell, network, peer output or notebooks, or inherit previous conversation or workspace instructions. Enforce this in the host, not with a promise in a prompt. If unavailable, stop: a rehearsal is not blind. Collect independent frozen proposals before showing either to the other. No discussion rounds spent preparing the experiment.
+
+Before opening proposals, have a human record required effects, forbidden inferences and consequential forks privately. Score each claim as supported, contradicted or unestablished using the packet; count missed reuse, invented requirements, unnecessary questions, missed consequential questions and unjustified execution claims separately. Record numerator and eligible denominator per category (zero denominator means not applicable), model/version, settings, run number, packet version, host isolation and differences across repeated runs. Keep unanswered creative choices open; disagreement is not itself a defect. Compare after freezing, not while scoring. Deterministic tests cannot substitute for these measurements.
