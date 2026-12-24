@@ -11,6 +11,8 @@ use core::task::Poll;
 
 #[path = "curiosity.rs"]
 pub mod curiosity;
+#[path = "dock.rs"]
+pub mod dock;
 
 // A zero-sized implementation keeps River independent of testimony and its storage.
 trait Interest {
@@ -69,7 +71,7 @@ pub struct View {
 pub enum RestoreError {
   /// Finish the accepted turn first, or replace a faulted instance.
   Turn(TurnError),
-  /// Exactly one 80-byte RIV1 record required.
+  /// Wrong record length for this profile.
   Length,
   /// Wrong revision or specialization.
   Incompatible,

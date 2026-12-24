@@ -63,10 +63,11 @@ function native(path: string, records: Uint8Array[]) {
   return records.map((_, i) => result.stdout.subarray(i * stride, (i + 1) * stride))
 }
 
-for (const profile of ['full', 'no_attachment', 'curious', 'explorer', 'omitted']) {
-  const curious = profile === 'curious' || profile === 'explorer'
-  const attached = profile === 'full' || profile === 'curious'
-  size = curious ? 104 : 80
+for (const profile of ['full', 'no_attachment', 'curious', 'explorer', 'regular', 'omitted']) {
+  const regular = profile === 'regular'
+  const curious = regular || profile === 'curious' || profile === 'explorer'
+  const attached = regular || profile === 'full' || profile === 'curious'
+  size = regular ? 136 : curious ? 104 : 80
   const path = `target/river/${profile}`
   const bytes = await Bun.file(`${path}.wasm`).arrayBuffer()
   if (bytes.byteLength > 32768) throw new Error(`${profile}: Wasm exceeds 32 KiB`)
@@ -96,7 +97,9 @@ for (const profile of ['full', 'no_attachment', 'curious', 'explorer', 'omitted'
 
   let boundaries = 0
   let restores = 0
-  for (const [weather, expected] of vectors(attached, curious).entries()) {
+  const scenarios = vectors(attached, curious)
+  if (regular) for (let i = 0; i < 9; i++) scenarios.push(Array<Boundary>(12).fill(dock))
+  for (const [weather, expected] of scenarios.entries()) {
     const baseline = native(path, expected.map((_, i) => input(weather, 8, i + 1)))
     for (const budget of [1, 2, 3, 4, 0, 8]) {
       const requests = expected.map((_, i) => input(weather, budget, i + 1))
@@ -117,7 +120,7 @@ for (const profile of ['full', 'no_attachment', 'curious', 'explorer', 'omitted'
           check(local[i].subarray(33, 75), new Uint8Array(42), `${at} no incidental learning`)
         if (curious) {
           const slot = new Uint8Array(24)
-          if (weather >= 9 && tick >= 5) {
+          if (weather >= 9 && weather <= 13 && tick >= 5) {
             slot[8] = 5 // Even a retired claim cannot be replayed.
             const finished = weather === 10 ? 6 : weather === 12 ? 17 : 11
             if (tick < finished) {
@@ -129,6 +132,27 @@ for (const profile of ['full', 'no_attachment', 'curious', 'explorer', 'omitted'
             equal(local[i][37], enjoyed && attached ? 2 : 0, `${at} personal attachment`)
           }
           check(local[i].subarray(80, 104), slot, `${at} account`)
+        }
+        if (regular) {
+          const suffix = new Uint8Array(32)
+          if (weather >= 14) {
+            // Hand predictions: last sighting, support, coverage flags and result.
+            const first = [[0,0,1,0],[2,0,5,0],[2,1,0,1],[2,1,1,0],[5,1,5,0],[5,2,0,1]]
+            const watched = [[5,2,1,0],[5,2,1,0],[5,1,0,2]]
+            const gap = [[5,2,1,0],[5,2,3,0],[5,2,0,3]]
+            const away = [[5,2,3,0],[5,2,3,0],[5,2,0,3]]
+            const late = [[5,2,1,0],[5,2,1,0],[9,3,0,1]]
+            const interrupted = [[7,2,5,0],[7,2,5,0],[7,3,0,1]]
+            const third = [watched,gap,gap,gap,away,watched,late,interrupted,away][weather-14]
+            const [last, strength] = third[2]
+            const fourth = [[last,strength,1,0],[11,strength,5,0],[11,Math.min(3,strength+1),0,1]]
+            const [seen, support, flags, outcome] = [...first,...third,...fourth][i]
+            if (seen) suffix[0] = 1
+            suffix[8] = seen
+            if (third === watched && tick >= 9) suffix[16] = 9
+            suffix.set([support, flags, outcome], 24)
+          }
+          check(local[i].subarray(104,136), suffix, `${at} service`)
         }
         check(local[i], baseline[i], `${at} native scheduling`)
         check(remote[i], baseline[i], `${at} Wasm`)

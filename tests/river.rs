@@ -3,7 +3,13 @@
 #![cfg_attr(target_arch = "wasm32", no_std)]
 
 include!(env!("RIVER_SOURCE"));
-const SIZE: usize = if cfg!(curious) { 104 } else { 80 };
+const SIZE: usize = if cfg!(regular) {
+  136
+} else if cfg!(curious) {
+  104
+} else {
+  80
+};
 
 #[cfg(target_arch = "wasm32")]
 #[panic_handler]
@@ -17,7 +23,7 @@ mod selected {
   use core::task::Poll;
   #[cfg(curious)]
   use legion_gameplay::river::curiosity::Account;
-  #[cfg(all(curious, not(target_arch = "wasm32")))]
+  #[cfg(all(curious, not(regular), not(target_arch = "wasm32")))]
   use legion_gameplay::river::curiosity::OfferError;
   use legion_gameplay::{geography::Conditions, identity::WorldId, river::Frame};
 
@@ -71,7 +77,52 @@ mod selected {
     }
   }
 
-  fn submit(c: &mut Captain, case: u8, tick: u8) {
+  #[cfg(regular)]
+  use legion_gameplay::identity::{Epoch, Object, Objects};
+  #[cfg(regular)]
+  struct Roster {
+    ids: Objects<2>,
+    person: Object,
+    other: Object,
+  }
+  #[cfg(regular)]
+  fn roster() -> Roster {
+    // Fixed initial history in every independent probe. No later issuance.
+    let mut ids = Objects::new(WorldId::MIN, Epoch::MIN);
+    let person = ids.create().unwrap().0;
+    let other = ids.create().unwrap().0;
+    Roster { ids, person, other }
+  }
+  #[cfg(regular)]
+  fn morning(c: &mut Captain, case: u8, tick: u8, n: u64, roster: &Roster) {
+    use legion_gameplay::river::dock::Service::*;
+    let mut f = Frame::default();
+    f.water.visible = !(case == 17 && tick == 8);
+    f.speaking = matches!(case, 15 | 16) && tick == 8;
+    f.exchange_accepted = f.speaking;
+    let watch = !(case == 18 && (7..=9).contains(&tick) || case == 22 && tick == 7);
+    let arrival = match tick {
+      2 | 5 | 11 => Some(roster.person),
+      8 if matches!(case, 16 | 17) => Some(roster.person),
+      8 if case == 19 => Some(roster.other),
+      9 if case == 20 => Some(roster.person),
+      7 if matches!(case, 21 | 22) => Some(roster.person),
+      _ => None,
+    };
+    let service = match tick % 3 {
+      1 => Start,
+      2 => During,
+      _ if tick == 9 && case == 21 => Cancel,
+      _ => End,
+    };
+    c.sample(n, f, service, watch, arrival, &roster.ids).unwrap();
+  }
+  fn submit(c: &mut Captain, case: u8, tick: u8, #[cfg(regular)] ids: &Roster) {
+    #[cfg(regular)]
+    if case >= 14 {
+      morning(c, case, tick, tick.into(), ids);
+      return;
+    }
     let f = frame(case, tick);
     #[cfg(curious)]
     if case >= 9 && tick == 5 {
@@ -94,15 +145,37 @@ mod selected {
   }
 
   pub(super) fn run([case, budget, end, start]: [u8; 4], src: &[u8]) -> [u8; SIZE + 8] {
-    assert!(case <= if cfg!(curious) { 13 } else { 8 } && start <= end && end <= 24);
+    assert!(
+      case
+        <= if cfg!(regular) {
+          22
+        } else if cfg!(curious) {
+          13
+        } else {
+          8
+        }
+        && start <= end
+        && end <= 24
+    );
+    #[cfg(regular)]
+    let ids = roster();
     let mut captain = Captain::new(WorldId::MIN);
     if start != 0 {
       captain.restore(src).unwrap();
       assert_eq!(captain.save().unwrap().as_slice(), src);
     }
     for tick in start + 1..=end {
-      submit(&mut captain, case, tick);
+      submit(
+        &mut captain,
+        case,
+        tick,
+        #[cfg(regular)]
+        &ids,
+      );
       finish(&mut captain, tick.into(), budget);
+      if budget == 1 {
+        assert_eq!(captain.view().unwrap().tick, u64::from(tick));
+      }
     }
     let mut out = [0; SIZE + 8];
     out[..SIZE].copy_from_slice(&captain.save().unwrap());
@@ -124,9 +197,23 @@ mod selected {
       let count = if batch == 0 { 100 } else { 6000 };
       let start = Instant::now();
       for _ in 0..count {
+        #[cfg(regular)]
+        let ids = roster();
         let mut captain = Captain::new(WorldId::MIN);
         for tick in 1..=18 {
-          submit(&mut captain, black_box(if cfg!(curious) { 12 } else { 0 }), tick);
+          submit(
+            &mut captain,
+            black_box(if cfg!(regular) {
+              14
+            } else if cfg!(curious) {
+              12
+            } else {
+              0
+            }),
+            tick,
+            #[cfg(regular)]
+            &ids,
+          );
           finish(&mut captain, tick.into(), 4);
           black_box(captain.events().unwrap());
         }
@@ -140,6 +227,8 @@ mod selected {
     eprintln!("owner {bytes} bytes; 108k ticks + 6000 starts, median {} ns", samples[2]);
     assert!(samples[2] < 100_000_000, "108k ticks exceeded 100 ms");
 
+    #[cfg(regular)]
+    let ids = roster();
     let mut captain = Captain::new(WorldId::MIN);
     for cycle in 0..10_000 {
       for tick in 1..=18 {
@@ -147,7 +236,9 @@ mod selected {
         let mut sample = frame(0, tick);
         sample.exchange_accepted = true;
         sample.speaking = cycle % 2 == 0;
-        #[cfg(curious)]
+        #[cfg(regular)]
+        morning(&mut captain, 14, tick, n, &ids);
+        #[cfg(all(curious, not(regular)))]
         if tick == 1 {
           let a = Account { speaker: 9, place: 2, observed: n };
           captain.offer(n, sample, a, n + 1).unwrap();
@@ -167,6 +258,11 @@ mod selected {
           assert!(!captain.events().unwrap().contains(&5));
         }
       }
+      #[cfg(regular)]
+      assert_eq!(
+        captain.evidence().unwrap(),
+        (Some(legion_gameplay::river::dock::Outcome::Absent), 0, 9)
+      );
       let save = captain.save().unwrap();
       assert_eq!(u64::from_le_bytes(save[21..29].try_into().unwrap()), (cycle + 1) * 18);
       assert!(captain.restore(&save[..SIZE - 1]).is_err());
@@ -204,9 +300,15 @@ pub extern "C" fn river(
   #[cfg(curious)] k: u64,
   #[cfg(curious)] l: u64,
   #[cfg(curious)] m: u64,
+  #[cfg(regular)] n: u64,
+  #[cfg(regular)] o: u64,
+  #[cfg(regular)] p: u64,
+  #[cfg(regular)] q: u64,
 ) -> u64 {
   let mut src = [0; SIZE];
-  #[cfg(curious)]
+  #[cfg(regular)]
+  let words = [a, b, c, d, e, f, g, h, i, j, k, l, m, n, o, p, q];
+  #[cfg(all(curious, not(regular)))]
   let words = [a, b, c, d, e, f, g, h, i, j, k, l, m];
   #[cfg(not(curious))]
   let words = [a, b, c, d, e, f, g, h, i, j];

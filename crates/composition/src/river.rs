@@ -73,6 +73,21 @@ pub fn definitions(attachment: bool) -> Vec<Composition<'static>> {
 
 /// Select the three testimony facets together. These are views of one bounded slot.
 pub fn selected(attachment: bool, curious: bool) -> Vec<Composition<'static>> {
+  build(attachment, curious, false)
+}
+/// Select one routine alongside testimony and attachment.
+pub fn regular() -> Vec<Composition<'static>> {
+  build(true, true, true)
+}
+const SOCIAL: [State<'static>; 6] = [
+  State::Component("person", "identity"),
+  State::Component("person", "encounter"),
+  State::Component("person", "routine"),
+  State::Component("person", "coverage"),
+  State::Component("person", "unanswered"),
+  State::Component("person", "revision"),
+];
+fn build(attachment: bool, curious: bool, dock: bool) -> Vec<Composition<'static>> {
   let mut defs = vec![
     facet(
       "Know a Place",
@@ -142,6 +157,53 @@ pub fn selected(attachment: bool, curious: bool) -> Vec<Composition<'static>> {
     ]);
     preferences.push(INQUIRY);
   }
+  if dock {
+    let [identity, encounter, routine, coverage, unanswered, revision] = SOCIAL;
+    defs.extend([
+      facet(
+        "Recognize Someone",
+        "Match a durable individual",
+        &[WORLD],
+        identity,
+        vec![limit("people", 1)],
+      ),
+      facet(
+        "Remember an Encounter",
+        "Retain the latest firsthand sighting",
+        &[identity, NOTICE],
+        encounter,
+        vec![],
+      ),
+      facet(
+        "Learn a Routine",
+        "Require distinct services",
+        &[encounter],
+        routine,
+        vec![limit("threshold", 2)],
+      ),
+      facet(
+        "Notice an Absence",
+        "Require continuous coverage",
+        &[encounter, BOAT, WORLD],
+        coverage,
+        vec![],
+      ),
+      facet(
+        "Wonder What Happened",
+        "Keep the first unexplained absence",
+        &[routine, coverage],
+        unanswered,
+        vec![],
+      ),
+      facet(
+        "Revise an Expectation",
+        "Bound the influence of old evidence",
+        &[routine, coverage],
+        revision,
+        vec![limit("ceiling", 3)],
+      ),
+    ]);
+  }
   defs.push(facet(
     "Time of Her Own",
     "Allow a personal activity without an audience or reward",
@@ -173,6 +235,9 @@ pub fn selected(attachment: bool, curious: bool) -> Vec<Composition<'static>> {
   if curious {
     requires.extend([ACCOUNT, QUESTION, INQUIRY]);
   }
+  if dock {
+    requires.extend(SOCIAL);
+  }
   let mut sense = learned.clone();
   sense.extend([WORLD, BOAT]);
   let mut decide = requires.clone();
@@ -186,6 +251,12 @@ pub fn selected(attachment: bool, curious: bool) -> Vec<Composition<'static>> {
     learned.extend([QUESTION, INQUIRY]);
     delivery.push(ACCOUNT);
     delivered.push(ACCOUNT);
+  }
+  let mut writes = vec![INTENTION, ACTIVITY, BOAT];
+  let mut args = vec!["intentions", "activities"];
+  if dock {
+    writes.extend(SOCIAL);
+    args.extend(["people", "threshold", "ceiling"]);
   }
   defs.push(Composition {
     name: "Evening Drift",
@@ -211,13 +282,7 @@ pub fn selected(attachment: bool, curious: bool) -> Vec<Composition<'static>> {
         delivery,
         delivered,
       ),
-      phase(
-        "Decide",
-        vec!["Deliver"],
-        vec!["intentions", "activities"],
-        decide,
-        vec![INTENTION, ACTIVITY, BOAT],
-      ),
+      phase("Decide", vec!["Deliver"], args, decide, writes),
     ],
     cost: Cost { work: 4, bytes: 0 },
     ..Composition::default()
@@ -250,6 +315,17 @@ pub fn selection(curious: bool) -> Instance<'static> {
   root
 }
 
+/// Closed one-person bindings for the regular profile.
+pub fn regular_instance() -> Instance<'static> {
+  let mut root = selection(true);
+  root.values.extend([
+    ("people", Value::Number(1)),
+    ("threshold", Value::Number(2)),
+    ("ceiling", Value::Number(3)),
+  ]);
+  root
+}
+
 /// Host facts for Composition validation, not permission to run arbitrary actions.
 pub fn environment() -> Environment<'static> {
   Environment {
@@ -268,6 +344,17 @@ mod tests {
   use super::*;
   use crate::validate;
 
+  #[test]
+  fn routine_limits_and_writes_are_explicit() {
+    let mut defs = regular();
+    defs.reverse();
+    let mut root = regular_instance();
+    let plan = validate(&defs, &[], &root, &environment()).unwrap();
+    assert_eq!(plan.root.children.len(), 16);
+    assert!(plan.root.definition.rules[3].behavior.actions()[0].writes.ends_with(&SOCIAL));
+    root.values.last_mut().unwrap().1 = Value::Number(4);
+    assert!(validate(&defs, &[], &root, &environment()).is_err());
+  }
   #[test]
   fn phases_and_limits_survive_definition_permutation() {
     for enabled in [false, true] {

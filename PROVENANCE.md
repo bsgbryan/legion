@@ -101,3 +101,5 @@ Selection and verification: `crates/compiler/src/river.rs` and `crates/compiler/
 ## The Empty Place on the Dock · 0.10.0
 
 At af649ee Bryan Maynard approved twelve headless deliverables, experimental checkpoint extension and original AI-assisted demonstration and checks under the existing Legion MIT OR Apache-2.0 terms to the extent he holds rights. Mira (ChatGPT) designed the evidence experiment and extended RIVER.md, AGENTS.md, LICENSING.md and PROVENANCE.md. No outside material, new dependency, independent component, host integration or publication permission. Existing notices remain.
+
+Mira (ChatGPT) extended `crates/gameplay/src/river.rs` with `crates/gameplay/src/dock.rs` and inline checks (one firsthand routine and RIV3 over existing Curious, Objects and Turn), registered in `LICENSES/inventory.tsv`. `crates/composition/src/river.rs`, `crates/compiler/src/river.rs` and `crates/compiler/examples/river.rs` select the six facets. `tests/river.rs`, `tests/river.py`, `tests/river.ts` extend native and Wasm verification, generated aliases and disposable probes in `target/river/`. Original extensions of the approved components above.
