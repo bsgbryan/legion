@@ -16,6 +16,11 @@ const expected = [
     'value.amount = 10 # Maximum health only; do not heal.\n\0' +
     'value.amount = 20 # Maximum health only; do not heal.\n\0',
   ),
+  ...new TextEncoder().encode([
+    'composition-candidate', 'candidate', 'composition-candidate', 'candidate',
+    'unsupported', 'partial', 'incomplete', 'incomplete',
+    'configuration-candidate', 'ambiguous', '',
+  ].join('\0')),
 ]
 equal(native.length, expected.length, 'native authoring count')
 for (const [i, value] of expected.entries()) {

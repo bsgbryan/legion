@@ -94,3 +94,4 @@ pub mod project;
 pub mod decisions;
 pub mod proposal;
 pub mod policy;
+pub mod design;

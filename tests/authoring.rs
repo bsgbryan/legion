@@ -13,8 +13,14 @@ use legion_authoring::{
 
 fn village() -> Files {
   Files::from([
-    ("Game.legion".into(), include_str!("../crates/composition/examples/village/Game.legion").into()),
-    ("scene.legion".into(), include_str!("../crates/composition/examples/village/scene.legion").into()),
+    (
+      "Game.legion".into(),
+      include_str!("../crates/composition/examples/village/Game.legion").into(),
+    ),
+    (
+      "scene.legion".into(),
+      include_str!("../crates/composition/examples/village/scene.legion").into(),
+    ),
     ("Game.lock".into(), include_str!("../crates/composition/examples/village/Game.lock").into()),
   ])
 }
@@ -89,7 +95,8 @@ fn observations() -> Vec<u32> {
       u32::from(p.class() == Class::Configuration),
     ]);
 
-    let denied = Diagnostic::new("authority.denied", "independent host approval required", "proposal");
+    let denied =
+      Diagnostic::new("authority.denied", "independent host approval required", "proposal");
     trace.push(reject(profile, &p, &files, Policy::default(), denied.clone()));
     trace.push(reject(profile, &p, &files, Policy::Local, denied));
     intent.questions.push("Should existing saves change?".into());
@@ -131,6 +138,24 @@ fn observations() -> Vec<u32> {
     for text in [&hunk.file, &hunk.removed, &hunk.added] {
       trace.extend(text.bytes().map(u32::from));
       trace.push(0);
+    }
+    for (effect, field, value) in [
+      ("unanswered", "target", "native"),
+      ("unanswered", "target", "wasm"),
+      ("absence", "target", "gpu"),
+      ("permanent", "budget", "1"),
+      ("max-health", "alternative", "heal"),
+    ] {
+      let args = legion_authoring::Row::from([
+        ("intent".into(), "Example".into()),
+        ("effects".into(), effect.into()),
+        (field.into(), value.into()),
+      ]);
+      let rows = legion_authoring::design::review(&args).unwrap();
+      for text in [&rows[1]["status"], &rows.last().unwrap()["status"]] {
+        trace.extend(text.bytes().map(u32::from));
+        trace.push(0);
+      }
     }
     trace
   })

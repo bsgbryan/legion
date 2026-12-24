@@ -113,3 +113,7 @@ Mira (ChatGPT) updated Cargo.toml, Cargo.lock, tests/audit.py, README.md, MIRA.m
 At 5d6fa03 Bryan Maynard approved the twelve hosted design-time investigation deliverables, separation of interpretation from verification, per-computation feasibility without GPU implementation, separate agent evaluation and a future independent artifact-only trial. Mira (ChatGPT) extended AGENTS.md, LICENSING.md and PROVENANCE.md under the existing authoring, catalog, tools and verification approval to the extent held. Original guidance, no imported materials, new terms, game content, runtime integration or publication permission.
 
 Mira (ChatGPT) extended AUTHORING.md with the approved responsibility boundaries and independent trial design, using Legion’s existing crystal example. No prompts, peer responses or trial results included.
+
+Mira (ChatGPT) extended `crates/authoring/src/lib.rs` and added `crates/authoring/src/design.rs` (including inline checks), registered in `LICENSES/inventory.tsv`. Closed semantic declarations, examples and counterexamples derive from existing Legion river and village definitions, not an external corpus. `tests/authoring.rs` and `tests/authoring.ts` extend the existing disposable native and Wasm review probes. No new executable gameplay, external material or grant.
+
+`PROTOCOL.md` records the design-1 library contract and limits under the same approved extension.
