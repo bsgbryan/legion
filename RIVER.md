@@ -131,3 +131,23 @@ Native linked controls check delivery, choice and learned attachment separately.
 ### Watch the choice
 
 Run `cargo run --locked -p legion-gameplay --example story`. The first evening Willow is closed. Each later departure has all three routes open. Predict the second destination before reading the observations. The trusted narrator uses completed events and RIV2 bytes, never a camera feed. Compare the silent delivery to the heard one, then look for the difference between darkness and cloud. If hearing alone raises attachment, run `make test_river` and compare bytes 33–74 at receipt against the previous boundary. Restore before delivery and replay the same hearing conditions, not another offer.
+
+## The Empty Place on the Dock · 0.10.0 contract
+
+Two empty mornings. On one Mira watches the landing. On the other she listens to a visitor for one sample. Only the first can contradict a routine. The absence of an observation is not automatically an observation of absence.
+
+The closed `regular` profile extends `curious`, not its camera. A trusted caller supplies a continuous discrete service stream. `Start` and `End` are inclusive samples on distinct ticks; zero or more `During` samples may intervene. Outside service only ordinary frames or testimony are valid. `Cancel` replaces a final sample with a gap. Reject malformed transitions, invalid identities and busy submissions before acceptance; retry the same tick. One arrival per sample; reject excess upstream, never hide overflow as an empty dock. The existing passenger bit remains a request, not an identity. A report and service sample cannot be submitted together; already pending speech can arrive during service.
+
+Use pre-motion position. Coverage requires dock 0, on watch, visible water and no speech in an accepted exchange. A single missed sample permanently breaks negative coverage for that service. Positive evidence survives gaps, including cancellation. Publish once at completion, never while yielding. No sample replay. A completed service yields:
+
+| Evidence for the tracked individual | Outcome | Routine support |
+|---|---|---|
+| Seen at least once, even at the close | Observed | add one, cap three |
+| Tracked, uninterrupted coverage, never seen | Absent | subtract one, floor zero |
+| Otherwise | Unknown | unchanged |
+
+One firsthand identity slot. First visible arrival claims a vacant slot. A different person cannot displace a supported routine or an encounter already seen this service. At zero support a new visible identity may replace the old one, forgetting its question. Other arrivals are ignored, not mistaken for recognition. Same world and nonzero historical serial, never a handle or appearance. Validate arrivals against the caller’s continuing Objects issuer at acceptance. Retirement changes eligibility, not memory. Trusted replay must retain the corresponding world and issuer history; RIV3 does not reconstruct either or authorize untrusted records.
+
+Two distinct positive services suffice for an expectation. On an absence with prior support at least two, retain the first unanswered closing tick. Repetition neither duplicates nor refreshes it. Seeing the person again does not explain an earlier absence. No automatic emotion, biography, destination, cause or conversation. These are bounded fixture settings, not universal psychology. The routine concerns attendance within service, not punctuality: a later arrival before close counts; repeated moves outside service erode support. Unknown mornings never count against it.
+
+RIV3 is exactly 136 bytes. Bytes 0–103 are RIV2 except magic RIV3. Little-endian u64 serial at 104, most recent firsthand sighting tick at 112 and unanswered closing tick at 120 (zero means none). Byte 128 support; 129 open flags (1 open, 2 gap, 4 seen); 130 result (0 none or open, 1 Observed, 2 Absent, 3 Unknown); 131–135 zero. No open result, closed flags, future evidence or unsupported tags. Validate in scratch before replacement; reject pending, wrong size, version, world, profile or invalid state. Restore never replays evidence. No RIV1 or RIV2 migration. Private diagnostics only.

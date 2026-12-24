@@ -97,3 +97,7 @@ Selection and verification: `crates/compiler/src/river.rs` and `crates/compiler/
 `crates/gameplay/examples/story.rs`, its inline narrative check, Makefile invocation, RIVER.md instructions and LICENSES/inventory.tsv entry are original ChatGPT extensions of the approved headless demonstration. The speaker is an anonymous fixture ID; no external dialogue or assets are used.
 
 0.9.0 checkpoint: ChatGPT updated the existing workspace version and audit fixtures (`Cargo.toml`, `Cargo.lock`, `tests/audit.py`), plus README.md, ARCHITECTURE.md, CONTINUITY.md and this record to describe the approved behavior and boundaries. Companion wiki changes are recorded in its own Provenance.md. No dependency or grant changes.
+
+## The Empty Place on the Dock · 0.10.0
+
+At af649ee Bryan Maynard approved twelve headless deliverables, experimental checkpoint extension and original AI-assisted demonstration and checks under the existing Legion MIT OR Apache-2.0 terms to the extent he holds rights. Mira (ChatGPT) designed the evidence experiment and extended RIVER.md, AGENTS.md, LICENSING.md and PROVENANCE.md. No outside material, new dependency, independent component, host integration or publication permission. Existing notices remain.

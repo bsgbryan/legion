@@ -19,3 +19,5 @@ Phase 29 extends the existing `legion-gameplay` runtime and tests under the reco
 The 0.8.0 headless river demonstration, authored behaviors, compiler selection and validation extend the existing Legion runtime, tooling and examples under Bryan’s recorded approval in [PROVENANCE.md](PROVENANCE.md). No package or dependency added. This decision does not license an independent island game. Review actual artifacts separately before distribution.
 
 The 0.9.0 headless testimony fixture extends the same reviewed Legion runtime, authoring, compiler, examples and tests. See [the approval and path record](PROVENANCE.md#something-worth-seeing--090). No new license boundary.
+
+0.10.0 extends the same headless fixture and verification under the [recorded approval](PROVENANCE.md#the-empty-place-on-the-dock--0100). No separate game, imported character or new grant.
