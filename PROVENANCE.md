@@ -107,3 +107,7 @@ Mira (ChatGPT) extended `crates/gameplay/src/river.rs` with `crates/gameplay/src
 `crates/gameplay/examples/dock.rs`, its inline check, Makefile, LICENSES/inventory.tsv and RIVER.md extend the approved examples and verification. Original AI-assisted demonstration by Mira (ChatGPT), using only the above fixture and no external character or story.
 
 Mira (ChatGPT) updated Cargo.toml, Cargo.lock, tests/audit.py, README.md, MIRA.md, ARCHITECTURE.md, RIVER.md, CONTINUITY.md and this record for the approved 0.10.0 workspace version, experiment and measured limits. Companion wiki paths are recorded separately there.
+
+## What Did You Have in Mind? · 0.11.0
+
+At 5d6fa03 Bryan Maynard approved the twelve hosted design-time investigation deliverables, separation of interpretation from verification, per-computation feasibility without GPU implementation, separate agent evaluation and a future independent artifact-only trial. Mira (ChatGPT) extended AGENTS.md, LICENSING.md and PROVENANCE.md under the existing authoring, catalog, tools and verification approval to the extent held. Original guidance, no imported materials, new terms, game content, runtime integration or publication permission.

@@ -21,3 +21,5 @@ The 0.8.0 headless river demonstration, authored behaviors, compiler selection a
 The 0.9.0 headless testimony fixture extends the same reviewed Legion runtime, authoring, compiler, examples and tests. See [the approval and path record](PROVENANCE.md#something-worth-seeing--090). No new license boundary.
 
 0.10.0 extends the same headless fixture and verification under the [recorded approval](PROVENANCE.md#the-empty-place-on-the-dock--0100). No separate game, imported character or new grant.
+
+0.11.0 extends the existing hosted Composition catalog, LAP tools, guidance and verification under the [recorded scope](PROVENANCE.md#what-did-you-have-in-mind--0110). No new dependency, implementation grant or executable backend.
