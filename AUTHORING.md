@@ -97,3 +97,15 @@ Bryan supplies the request. A separate coordinator freezes a single code-free pa
 Give fresh isolated Mira and Tess sessions identical copies plus the request. Neither may inspect repositories or code, use general LAP, shell, network, peer output or notebooks, or inherit previous conversation or workspace instructions. Enforce this in the host, not with a promise in a prompt. If unavailable, stop: a rehearsal is not blind. Collect independent frozen proposals before showing either to the other. No discussion rounds spent preparing the experiment.
 
 Before opening proposals, have a human record required effects, forbidden inferences and consequential forks privately. Score each claim as supported, contradicted or unestablished using the packet; count missed reuse, invented requirements, unnecessary questions, missed consequential questions and unjustified execution claims separately. Record numerator and eligible denominator per category (zero denominator means not applicable), model/version, settings, run number, packet version, host isolation and differences across repeated runs. Keep unanswered creative choices open; disagreement is not itself a defect. Compare after freezing, not while scoring. Deterministic tests cannot substitute for these measurements.
+
+### Try the design tools before the trial
+
+Build the CLI as above. In an ordinary development session, ask what the crystal changes:
+
+```sh
+target/debug/legion --json design.packet crates/composition/examples/village
+target/debug/legion --json design.review crates/composition/examples/village 'intent=A stronger crystal' effects=max-health alternative=heal
+target/debug/legion --json design.review crates/composition/examples/village 'intent=Remember a missed service' effects=unanswered
+```
+
+The first command prints a candidate public packet, not an approved trial. The second preserves the fork between 3/20 and 13/20. The last traces identity, encounter, routine and absence before the unanswered question. Try `budget=1`: the missing result should become incomplete, not an invitation to invent code. Remove the limit to recover. Try `target=gpu`: inspect why evidence is missing rather than choosing a renderer. Use active decision IDs with `change.history` for ordinary project reviews. An agent supplies proposed effect keys and material alternatives; Legion does not interpret English. See [design-1](PROTOCOL.md#design-investigation--design-1).

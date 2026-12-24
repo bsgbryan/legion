@@ -294,11 +294,25 @@ pub fn execution() -> Vec<Row> {
       "native,wasm within regular",
     ),
   ];
-  facts.into_iter().map(|(effect,task,authority,numeric,count,residency,sync,failure,targets)| {
-    row([
-("effect",effect),("computation",task),("authority",authority),("numerics",numeric),("cardinality",count),("residency",residency),("synchronization",sync),("failure",failure),("targets",targets),("gpu","unsupported"),("missing","reviewed equivalent, device limits, parallel dependencies, memory pattern, transfer bytes, latency budget, recovery and measured end-to-end cost"),
-    ])
-  }).collect()
+  let missing = "reviewed equivalent, device limits, parallel dependencies, memory pattern, transfer bytes, latency budget, recovery and measured end-to-end cost";
+  facts
+    .into_iter()
+    .map(|(effect, task, authority, numeric, count, residency, sync, failure, targets)| {
+      row([
+        ("effect", effect),
+        ("computation", task),
+        ("authority", authority),
+        ("numerics", numeric),
+        ("cardinality", count),
+        ("residency", residency),
+        ("synchronization", sync),
+        ("failure", failure),
+        ("targets", targets),
+        ("gpu", "unsupported"),
+        ("missing", missing),
+      ])
+    })
+    .collect()
 }
 fn invalid(field: &str) -> Diagnostic {
   Diagnostic::new("request.invalid", "invalid design field", field)
@@ -423,7 +437,7 @@ fn assess(args: &Row, all: &[Contract]) -> Result<Vec<Row>> {
           }
         }
       }
-    } else if status == "missing-within-scope" {
+    } else if alternative.is_none() && status == "missing-within-scope" {
       r.insert(
         "next".into(),
         "propose a local effect contract; check primitive reuse before new code".into(),
@@ -434,12 +448,12 @@ fn assess(args: &Row, all: &[Contract]) -> Result<Vec<Row>> {
   if let Some(alt) = alternative {
     let describe = |key: &str| {
       if let Some(c) = available.get(key) {
-        return format!("{key}: {}", c.example);
+        return c.example.to_owned();
       }
       if let Some(c) = available.get(effects)
         && c.excludes.split(',').eq([key])
       {
-        return format!("{key}: {} (not provided by {})", c.counterexample, c.definition.name);
+        return format!("{} (not provided by {})", c.counterexample, c.definition.name);
       }
       format!("{key} (not established)")
     };

@@ -37,6 +37,8 @@ const EDIT: &[&str] = &[
 ];
 pub(crate) const TOOLS: &[(&str, &str, &[&str])] = &[
   ("project.capabilities", "List LAP v1 operations; publication is unavailable over MCP", &[]),
+  ("design.packet", "Export public design-1 cards and execution facts, never project content", &[]),
+  ("design.review", "Review proposed effects, not English or authorization", &["intent", "effects", "alternative", "budget", "target"]),
   ("project.inspect", "Inspect game, tick rate, and selected occurrences", &[]),
   ("project.status", "Validate the lock, decisions and both target plans", &[]),
   (
@@ -335,6 +337,11 @@ impl Session {
           .collect(),
       );
     }
+    if op == "design.packet" {
+      let mut cards = design::cards()?;
+      cards.extend(design::execution());
+      return Ok(cards);
+    }
     let files = snapshot(root)?;
     if matches!(
       op,
@@ -348,6 +355,19 @@ impl Session {
       return legion_compiler::report(&files, op, a);
     }
     project::with_village(|profile| match op {
+      "design.review" => {
+        profile.inspect(&files)?;
+        let mut report = design::review(a)?;
+        let history = decisions::history(files.get("Decisions.lap").map_or("", String::as_str))?;
+        let retired: std::collections::BTreeSet<_> = history.iter().map(|r| &r["supersedes"]).collect();
+        let ids = history.iter().filter(|r| !retired.contains(&r["id"]))
+          .map(|r| r["id"].as_str()).collect::<Vec<_>>().join(",");
+        if ids.len() > 4096 {
+          return Err(Diagnostic::new("resource.limit", "active decision IDs exceed 4096 bytes", "Decisions.lap"));
+        }
+        report[0].insert("active_decisions".into(), ids);
+        Ok(report)
+      }
       "catalog.search" => {
         let rows = profile.catalog(|c| {
           let q = Query {

@@ -229,6 +229,40 @@ class McpTests(Village, unittest.IsolatedAsyncioTestCase):
         self.assertTrue(await self.call('project.inspect'))
         self.haste(await self.call('catalog.search', term='Haste'))
 
+    async def test_design_packet_and_review(self):
+        packet = await self.call('design.packet')
+        self.assertEqual(len(packet), 23)
+        self.assertEqual([r['scope'] for r in packet[:20]].count('river'), 16)
+        self.assertEqual([r['authority'] for r in packet[20:]],
+                         ['authoritative', 'presentation', 'authoritative'])
+        command = [BINARY, '--json', 'design.packet', self.root]
+        direct = subprocess.run(command, capture_output=True, check=True, timeout=TIMEOUT)
+        self.assertEqual(self.rows(json.loads(direct.stdout)), packet)
+        self.assertLess(len(direct.stdout), 16384)
+        args = {'intent': 'A stronger crystal', 'effects': 'max-health'}
+        result = await self.call('design.review', args, alternative='heal')
+        self.assertEqual(result[2]['not_entailed_by'], 'max-health')
+        self.assertFalse(any('next' in r or 'proposal' in r for r in result))
+        self.assertEqual(result[-1]['status'], 'ambiguous')
+        self.assertIn('13/20', result[-1]['question'])
+        self.assertEqual((await self.call('design.review', args, budget='1'))[1]['status'], 'incomplete')
+        self.assertEqual((await self.call('design.review', args, target='gpu'))[1]['status'], 'unsupported')
+        self.assertEqual((await self.call('design.review', args, budget='21', error=True))['code'],
+                         'request.invalid')
+        self.assertEqual((await self.call('design.review', args))[0]['authority'], 'none')
+        field = 'Game.legion\tvariant red_crystal\tvalue.amount'
+        text = (f'decisions 1\na\t{field}\t8\tPrivate rationale\t3/18\tReview\t-\n'
+                f'b\t{field}\t10\tBalance\t3/20\tReview\ta\n')
+        decisions = self.root / 'Decisions.lap'
+        decisions.write_text(text)
+        self.expected = self.snapshot()
+        self.assertEqual((await self.call('design.review', args))[0]['active_decisions'], 'b')
+        decisions.write_text(text.replace('\t10\t', '\t12\t'))
+        self.expected = self.snapshot()
+        conflict = await self.call('design.review', args, error=True)
+        self.assertEqual(conflict['code'], 'decision.conflict')
+        self.assertEqual(await self.call('design.packet'), packet)
+
     async def test_report_surface(self):
         tools = {t['name']: t['inputSchema']['properties'] for t in self.tools}
         capabilities = {r['operation']: r['arguments'] for r in await self.call('project.capabilities')}

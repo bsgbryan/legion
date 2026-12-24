@@ -117,3 +117,7 @@ Mira (ChatGPT) extended AUTHORING.md with the approved responsibility boundaries
 Mira (ChatGPT) extended `crates/authoring/src/lib.rs` and added `crates/authoring/src/design.rs` (including inline checks), registered in `LICENSES/inventory.tsv`. Closed semantic declarations, examples and counterexamples derive from existing Legion river and village definitions, not an external corpus. `tests/authoring.rs` and `tests/authoring.ts` extend the existing disposable native and Wasm review probes. No new executable gameplay, external material or grant.
 
 `PROTOCOL.md` records the design-1 library contract and limits under the same approved extension.
+
+Mira (ChatGPT) extended `crates/cli/src/local.rs`, `tests/authoring.py`, PROTOCOL.md and AUTHORING.md for bounded read-only CLI/MCP reports and decision freshness. `crates/authoring/src/design.rs` formatting clarifies computation rows. The in-memory packet derives from the reviewed fixtures, not project files or agent conversations.
+
+The same review also tightened `crates/authoring/src/design.rs` to defer next-step recommendations when a material alternative remains open. `tests/authoring.py` guards the unresolved fork.
