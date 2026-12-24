@@ -211,3 +211,20 @@ flowchart TD
 ```
 
 The claim can change an exploratory choice. Only the ordinary notice path writes personal experience. A point bonus on the location would blur those causes and might let repeated claims manufacture a favorite. For a second simultaneous conversation, revisit ordering, capacity and speaker-specific replay before expanding the single stream. See [the exact wire layout](RIVER.md#riv2--trusted-fixture-only) for the difference between received and unresolved.
+
+### The Empty Place on the Dock · 0.10.0
+
+A camera can show the same empty boards at closing time in all three cases. A single occupancy bit would erase both an earlier visit and a gap in the watch.
+
+```mermaid
+flowchart TD
+  End[Service closes] --> Seen{Recognized at any sample?}
+  Seen -->|Yes| O[Observed]
+  Seen -->|No| Full{Known person and complete watch?}
+  Full -->|No| U[Unknown]
+  Full -->|Yes| A[Absent]
+  A --> Expected{Expected before close?}
+  Expected -->|Yes| Q[Keep first question]
+```
+
+The host keeps the live issuer. `Regular::sample` checks the arrival, then latches coverage using the boat position before movement. The owner commits private evidence with Decide, once, even across yields. Seeing someone wins over gaps; otherwise one missed sample vetoes absence. The [record](RIVER.md#the-empty-place-on-the-dock--0100-contract) stores a historical serial, not a live handle. One slot deliberately loses other routines. Revisit capacity and simultaneous arrivals before modelling a crowd.

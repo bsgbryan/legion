@@ -155,3 +155,11 @@ RIV3 is exactly 136 bytes. Bytes 0–103 are RIV2 except magic RIV3. Little-endi
 ### Rewind the same dawn
 
 Run `cargo run --locked -p legion-gameplay --example dock`. Two services teach Mira to expect one person. At the third, someone speaks. Does hearing the sound alone cost her the observation? No: change only whether she agreed to listen. The watched vacancy reduces support from two to one and opens a question at close. Listening makes it Unknown. Now slip the passenger through during that same exchange. The narrator checks all 136 bytes against the empty, distracted morning: identical. A later sighting restores support, not an explanation for yesterday. If the first two branches agree, check the accepted exchange and visibility at the middle sample, then compare byte 129 before closing.
+
+### Dock verification
+
+`river::regular()` and `regular_instance()` select Recognize Someone, Remember an Encounter, Learn a Routine, Notice an Absence, Wonder What Happened and Revise an Expectation. The closed compiler binds people/threshold/ceiling to 1/2/3. `regular` uses 17 input words; `curious` is the omission control for these facets. Four phases remain. A live arrival lookup scans at most N issuer slots at submission; the fixture uses two. The saved serial inherits the record world. Keep the issuer across replacement; structural checks cannot authenticate its history.
+
+`make test` at 53c63bb content before the workspace bump, macOS arm64, rustc 1.100.0-nightly c656540d6: 224 B native owner (1 KiB limit), 136 B save (160 B target), 10,572 B Wasm probe (32 KiB limit). Case 14 median 1.901 ms for 108,000 ticks and 6,000 starts including fixture rosters (100 warmups, five batches, 100 ms budget). Not a comparison of identical workloads with the older profiles.
+
+Cases 14–22 vary coverage, arrival, distraction, identity, closing time presence and cancellation. The one-phase schedule reads the view each tick; other schedules leave it sealed between submissions. Compare the entire record and ordered trace under six schedules: 1,818 boundaries per target and 11,970 cross-restores each way including the earlier voyages. Native stress: 180,000 ticks, 10,000 save cycles. Native symbols check selection; Wasm checks imports, exports and behavior. No board or browser measurement.

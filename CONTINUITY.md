@@ -27,3 +27,7 @@ Follow [project rules](AGENTS.md), including `make test_licensing` and the seven
 ## Something Worth Seeing · 0.9.0
 
 Local headless milestone based on published 1650f4a and companion wiki 54bacd1. Start with `cargo run --locked -p legion-gameplay --example story`, then [the contract](RIVER.md#something-worth-seeing--090-contract). `make test` includes the terminal check and all five probe profiles. The older measurements above are historical. A trusted fixture supplies one attributed claim; no autonomous speaker, dialogue system, Frea integration, new HOS pin or publication authorization. RIV1 and RIV2 remain distinct. Recheck both working trees, upstream tips, licensing and evidence before any separately approved push. A possible next question, not a work order: what would make a witness decide to share an observation?
+
+## The Empty Place on the Dock · 0.10.0
+
+Local 2026-12-24. Contract 8e23138, regular profile 7b27389, demonstration 53c63bb. Run `cargo run --locked -p legion-gameplay --example dock` and [check the evidence](RIVER.md#dock-verification). Six profiles now. No publication authorization for either 0.9.0 or 0.10.0. Verify both checkouts and remote tips before any approved push. Keep the anonymous passenger distinct from named characters. A possible next discussion, not implementation permission: what might prompt someone to volunteer an observation? No automatic speech, host integration or save migration.

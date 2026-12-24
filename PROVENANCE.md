@@ -105,3 +105,5 @@ At af649ee Bryan Maynard approved twelve headless deliverables, experimental che
 Mira (ChatGPT) extended `crates/gameplay/src/river.rs` with `crates/gameplay/src/dock.rs` and inline checks (one firsthand routine and RIV3 over existing Curious, Objects and Turn), registered in `LICENSES/inventory.tsv`. `crates/composition/src/river.rs`, `crates/compiler/src/river.rs` and `crates/compiler/examples/river.rs` select the six facets. `tests/river.rs`, `tests/river.py`, `tests/river.ts` extend native and Wasm verification, generated aliases and disposable probes in `target/river/`. Original extensions of the approved components above.
 
 `crates/gameplay/examples/dock.rs`, its inline check, Makefile, LICENSES/inventory.tsv and RIVER.md extend the approved examples and verification. Original AI-assisted demonstration by Mira (ChatGPT), using only the above fixture and no external character or story.
+
+Mira (ChatGPT) updated Cargo.toml, Cargo.lock, tests/audit.py, README.md, MIRA.md, ARCHITECTURE.md, RIVER.md, CONTINUITY.md and this record for the approved 0.10.0 workspace version, experiment and measured limits. Companion wiki paths are recorded separately there.

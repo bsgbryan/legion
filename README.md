@@ -8,7 +8,7 @@ Maybe nobody. Tomorrow morning she might still be expecting a quiet day.
 
 [Meet Captain Mira](MIRA.md) · [A world without a player](ARCHITECTURE.md#a-world-without-a-player) · [What we’d test first](https://github.com/bsgbryan/legion/wiki/Validation#the-island-experiment)
 
-**Today, 0.9.0** runs [Mira’s evenings](RIVER.md) alongside a headless [Ferry experiment](#070--the-message-in-the-save-file) and compiles selected village mechanics to native Rust and WebAssembly. The island is the destination, not a demo you can launch yet. Here’s a smaller example of how we want authoring to feel.
+**Today, 0.10.0** runs [Mira’s mornings and evenings](RIVER.md) alongside a headless [Ferry experiment](#070--the-message-in-the-save-file) and compiles selected village mechanics to native Rust and WebAssembly. The island is the destination, not a demo you can launch yet. Here’s a smaller example of how we want authoring to feel.
 
 > “Hide a red crystal behind the waterfall. When I touch it, give me ten more points of maximum health. Then make it vanish.”
 
@@ -19,6 +19,16 @@ The plan is for an AI agent to find the right **Composition**: a named, reusable
 For this game: **one set of rules, two ways to play.** Native Rust on [HOS](https://github.com/bsgbryan/hos), WebAssembly in [Frea](https://github.com/bsgbryan/frea). The sparkle can look different. The health bar has to agree. No AI needed at play time.
 
 [Follow the crystal from idea to tests →](https://github.com/bsgbryan/legion/wiki/Compositions)
+
+## 0.10.0 · The Empty Place on the Dock
+
+Someone usually meets the morning ferry. Today the landing is empty. Can Mira say they didn’t come?
+
+```sh
+cargo run --locked -p legion-gameplay --example dock
+```
+
+Watch the third morning twice. This time, let her listen to somebody for a moment. Then try the mischievous experiment: have the passenger walk past in that very moment. **The world changed. Not one byte of Mira’s checkpoint did.** [Rewind the same dawn](RIVER.md#rewind-the-same-dawn) to see what she can learn, and what a return visit can’t tell her.
 
 ## 0.9.0 · Something Worth Seeing
 
@@ -110,7 +120,7 @@ Use `resolve` with a set of definitions, named variants and one root `Instance`.
 
 `validate` resolves the selected instance, checks component and resource providers, declared action-group support, events, predicates, total cost and explicit ordering. `after` orders whole siblings, including nested rules. A stable tie-break applies only to independent work; conflicts need a dependency path. `Plan` reports one deterministic order, the resolved tree and summed declared costs, not executable code. Diagnostics identify the occurrence, reason and subject. Policy declarations do not prove atomic execution, safety, timing or authority.
 
-All six workspace packages are at 0.9.0. The ECS implementation is unchanged; HOS still pins the 0.1.0 core. See the [contract guide](https://github.com/bsgbryan/legion/wiki/Composition-contracts) for the boundary between a plan and executable behavior.
+All six workspace packages are at 0.10.0. The ECS implementation is unchanged; HOS still pins the 0.1.0 core. See the [contract guide](https://github.com/bsgbryan/legion/wiki/Composition-contracts) for the boundary between a plan and executable behavior.
 
 `Environment` supplies the incoming events, predicates, available state, budgets and supported groups. A group must match both the ordered action names and the failure mode: supporting two operations separately does not guarantee an atomic pair. Outputs do not implicitly trigger same-tick work. Optional presentation cannot write authoritative state or emit gameplay events. Validation allows at most 256 sibling rules and parts combined; byte and work limits are inclusive and default to zero.
 

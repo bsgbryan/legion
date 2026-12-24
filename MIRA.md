@@ -142,6 +142,10 @@ In the [headless river fixture](RIVER.md), Willow keeps its identity whether or 
 
 Try the same evening sealed and then with an observer. With the same starting facts and no intervention, her choices and the boat’s journey should agree. This is a narrower experiment than the portrait above, separate from the [original Ferry warning](WORLD.md). It doesn’t need a camera, a voice or the sound of the engine.
 
+## The Usual Passenger · 0.10.0
+
+What would she still not know when the familiar person came back? In [the dock experiment](RIVER.md#rewind-the-same-dawn), she can recognize them and still have a question about the morning they missed. The experiment gives her no answer, no prescribed feeling and no reason to ask aloud. It gives the passenger no name or backstory.
+
 ---
 
 *From the closing of the naming note:*
