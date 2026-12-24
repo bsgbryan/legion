@@ -101,4 +101,5 @@ test_world:
 
 test_river:
 	RUSTFLAGS="$(host)" cargo test --locked -p legion-gameplay --example story
+	RUSTFLAGS="$(host)" cargo test --locked -p legion-gameplay --example dock
 	python3 -B tests/river.py
