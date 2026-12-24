@@ -228,3 +228,9 @@ flowchart TD
 ```
 
 The host keeps the live issuer. `Regular::sample` checks the arrival, then latches coverage using the boat position before movement. The owner commits private evidence with Decide, once, even across yields. Seeing someone wins over gaps; otherwise one missed sample vetoes absence. The [record](RIVER.md#the-empty-place-on-the-dock--0100-contract) stores a historical serial, not a live handle. One slot deliberately loses other routines. Revisit capacity and simultaneous arrivals before modelling a crowd.
+
+## What Did You Have in Mind? · 0.11.0
+
+The [four responsibilities](AUTHORING.md#division-of-responsibility) keep a missing implementation from voting on the author's behalf. A fixed public semantic projection joins the village and river for **discovery only**. The village approval set is unchanged. `design.packet` has no project input; `design.review` goes through the ordinary checked snapshot. Neither feeds a proposal directly into a compiler. Semantic prerequisites order a reuse sketch, not a simulation tick. Source-level requirements, reviewed executable bindings and linked evidence remain separate.
+
+For example, one pickup has two computations. Granting capacity and consuming the crystal must agree even if drawing the flash fails. The latter may use a different execution domain; neither has a reviewed GPU path here. An effect label is insufficient to establish numerical equivalence, availability or speed. See [design-1](PROTOCOL.md#design-investigation--design-1).

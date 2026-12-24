@@ -121,3 +121,5 @@ Mira (ChatGPT) extended `crates/authoring/src/lib.rs` and added `crates/authorin
 Mira (ChatGPT) extended `crates/cli/src/local.rs`, `tests/authoring.py`, PROTOCOL.md and AUTHORING.md for bounded read-only CLI/MCP reports and decision freshness. `crates/authoring/src/design.rs` formatting clarifies computation rows. The in-memory packet derives from the reviewed fixtures, not project files or agent conversations.
 
 The same review also tightened `crates/authoring/src/design.rs` to defer next-step recommendations when a material alternative remains open. `tests/authoring.py` guards the unresolved fork.
+
+Mira (ChatGPT) updated Cargo.toml, Cargo.lock and tests/audit.py for the six 0.11.0 versions and audit controls; README.md, AUTHORING.md, ARCHITECTURE.md, CONTINUITY.md and PROVENANCE.md for the experiment, practice prompts, scoring limits and handoff. Original examples drawn from the reviewed Legion fixtures and Bryan’s authoring direction. Wiki paths recorded separately. No model evaluation results or private trial request included.

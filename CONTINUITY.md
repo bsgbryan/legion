@@ -31,3 +31,7 @@ Local headless milestone based on published 1650f4a and companion wiki 54bacd1. 
 ## The Empty Place on the Dock · 0.10.0
 
 Local 2026-12-24. Contract 8e23138, regular profile 7b27389, demonstration 53c63bb. Run `cargo run --locked -p legion-gameplay --example dock` and [check the evidence](RIVER.md#dock-verification). Six profiles now. No publication authorization for either 0.9.0 or 0.10.0. Verify both checkouts and remote tips before any approved push. Keep the anonymous passenger distinct from named characters. A possible next discussion, not implementation permission: what might prompt someone to volunteer an observation? No automatic speech, host integration or save migration.
+
+## What Did You Have in Mind? · 0.11.0
+
+Local hosted investigation, 2026-12-24. Guidance a16003c; trial separation 1eb588b; semantic library 2eaece3; read-only LAP adapters dbd1551. Start with [the crystal fork](AUTHORING.md#try-the-design-tools-before-the-trial). The captain trial has NOT started. Do not give participants this checkout, the practice key, general tools or existing context. Require independent enforced isolation and identical human-reviewed code-free packets or stop. Both design rounds remain reserved. No publication, host changes, GPU backend or gameplay changes authorized by this milestone. Check both upstreams before any separate publication.

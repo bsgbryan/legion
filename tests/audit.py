@@ -14,7 +14,7 @@ CORE = 'crates/core/Cargo.toml'
 TOOLS = 'crates/composition/Cargo.toml'
 AUTHORING = 'crates/authoring/Cargo.toml'
 CLI = 'crates/cli/Cargo.toml'
-VERSION = '0.10.0'
+VERSION = '0.11.0'
 PACKAGES = {
     'bsgbryan-legion': CORE,
     'legion-composition': TOOLS,
@@ -228,21 +228,21 @@ class Review(unittest.TestCase):
                 with self.subTest(path=path, bad=bad), self.assertRaisesRegex(ValueError, 'package boundary: ' + path):
                     audit({**self.files, path: bad}, self.rows)
         for path, before, after in [
-            ('Cargo.toml', b'0.10.0', b'0.10.1'),
+            ('Cargo.toml', b'0.11.0', b'0.11.1'),
             ('Cargo.toml', b'[workspace]', b'[workspace.dependencies]\nother="1"\n[workspace]'),
             (CORE, b'[lib]', b'[dependencies]\nlegion-authoring={path="../authoring"}\n[lib]'),
             (AUTHORING, b'../composition', b'../core'),
-            (AUTHORING, b'path = "../composition"', b'version = "0.10.0"'),
+            (AUTHORING, b'path = "../composition"', b'version = "0.11.0"'),
             (CLI, b'../authoring', b'../other/authoring'),
             (CLI, b'legion-compiler = { path = "../compiler" }', b''),
             (CLI, b'../compiler', b'../gameplay'),
-            (CLI, b'path = "../compiler"', b'version = "0.10.0"'),
+            (CLI, b'path = "../compiler"', b'version = "0.11.0"'),
             (PACKAGES['legion-compiler'], b'../authoring', b'../cli'),
             ('Cargo.lock', b'"legion-compiler",', b''),
             ('Cargo.lock', b'"legion-compiler",', b'"legion-authoring",'),
             (CLI, b'[dependencies]', b'[dependencies]\nlegion-composition={path="../composition"}'),
             (CLI, b'src/main.rs', b'src/other.rs'),
-            ('Cargo.lock', b'0.10.0', b'0.4.0'),
+            ('Cargo.lock', b'0.11.0', b'0.4.0'),
             ('Cargo.lock', b'"legion-authoring",', b'"legion-composition",'),
             ('Cargo.lock', b'"legion-composition",', b'"legion-composition", "bsgbryan-legion",'),
             ('Cargo.lock', b'[[package]]', b'[[package]]\nsource="registry+unapproved"'),

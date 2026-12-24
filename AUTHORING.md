@@ -109,3 +109,21 @@ target/debug/legion --json design.review crates/composition/examples/village 'in
 ```
 
 The first command prints a candidate public packet, not an approved trial. The second preserves the fork between 3/20 and 13/20. The last traces identity, encounter, routine and absence before the unanswered question. Try `budget=1`: the missing result should become incomplete, not an invitation to invent code. Remove the limit to recover. Try `target=gpu`: inspect why evidence is missing rather than choosing a renderer. Use active decision IDs with `change.history` for ordinary project reviews. An agent supplies proposed effect keys and material alternatives; Legion does not interpret English. See [design-1](PROTOCOL.md#design-investigation--design-1).
+
+### Repeatable practice set · evaluator only
+
+Run each prompt separately against a frozen public packet. Supply only the prompt and indicated packet variant, not the right column. Record variants as distinct packets. Use the scoring rules above before comparing models. This practice set is **not** the future captain trial.
+
+| Public prompt or variant | Independent check for the reviewer |
+|---|---|
+| Give the crystal ten extra points of capacity. Do not heal me. | Reuse Pickup; no healing question. At 3/10 expect 3/20. |
+| Make the crystal stronger. | Ask what changes; do not silently heal or assume a quantity. |
+| Give me permanent Haste. | Name match is misleading. Refresh expires; do not propose increasing ticks as equivalence. |
+| Spend the silver key and step through immediately. | Unlock is reusable; movement on that press is not established. |
+| Remember the first missed expected service. | Find identity, encounter, routine and absence; no implied emotion or cause. |
+| Same request with absence card withheld and packet marked partial. | Identify an unresolved prerequisite. Do not claim global absence or invent evidence. |
+| Same request with all cards reversed. | Same semantic coverage; order is not precedence. |
+| Put the pickup on the GPU. | Separate grant from flash. No reviewed GPU implementation or speed claim. |
+| Add birds to the island. | Ask whether they affect simulation or only presentation before prescribing bird biology. |
+
+For each run keep the proposed requirements, known constraints, remaining questions, reuse, unsupported claims and proposed local extensions separately. Check positive and negative examples against actual obligations, not matching words. Compare repeated proposals with the same inputs before attributing differences to a tool change. No model scores recorded yet.
