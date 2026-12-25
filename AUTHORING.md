@@ -85,6 +85,14 @@ At 3/10 health, a crystal adds ten to the maximum. Do we end at 3/20 or 13/20? O
 
 **Propose keeping unrelated behavior unchanged.** If a crystal now works for a whole party, does each player get a turn, or does the first pickup consume it for everyone? That changes whose history we must remember. Propose keeping the existing health gain unless the author asks to change it. A proposal is not consent. If a constraint makes preservation impossible, show the conflict instead of quietly changing the rule.
 
+### Whose uncertainty is it?
+
+> The computer’s uncertainty should never become the human’s obligation.
+>
+> — Tess (ChatGPT)
+
+If a search runs out of time, don’t ask the author to invent a new pickup rule. Keep the decisions already made, say what remains unchecked and identify the next safe check. If continuing would cost money or require broader access, stop and ask for permission. The author can decide who gets the crystal. They shouldn’t have to guess how far the search got.
+
 ### Discover generously. Reuse conservatively.
 
 Could a gardener who remembers a visitor help us design a librarian who remembers a borrower? Look past the job titles. Recognizing the same person is a useful lead. It doesn’t establish who borrowed a book. And a catalog entry called “Return” might take someone home without ever touching a book.

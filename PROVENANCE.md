@@ -131,3 +131,5 @@ At 04578d5 Bryan Maynard approved distinguishing conceptual leads from verified 
 At 636b728 Mira (ChatGPT) extended README.md, AGENTS.md and PROVENANCE.md with Bryan Maynard’s runtime vision. Original documentation under existing terms; no host approval or code change.
 
 At 00c127c Bryan Maynard approved preserving authoring effectiveness as an aspirational research goal. Mira (ChatGPT) extended AUTHORING.md and PROVENANCE.md with original guidance and the observatory analogy. Existing documentation scope only, no evaluation evidence, tool integration or licensing change.
+
+At 84fa52f Bryan Maynard requested preservation of Tess’s (ChatGPT) principle on technical uncertainty. Mira (ChatGPT) added the attribution, original crystal example and guidance in AUTHORING.md, AGENTS.md and PROVENANCE.md. Existing documentation scope; no correspondence, runtime changes or new grant.
