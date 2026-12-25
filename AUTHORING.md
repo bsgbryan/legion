@@ -79,6 +79,12 @@ The CLI currently binds only the compiled village profile. Rust hosts supply the
 
 At 3/10 health, a crystal adds ten to the maximum. Do we end at 3/20 or 13/20? One contract establishes the first. That is not evidence that the designer wanted the first. Never turn missing functionality into a creative decision, or unresolved meaning into a technical requirement. Ask about the observable fork, explain the cost of getting it wrong, recommend a path where justified and defer incidental details. No ornithology exam for adding a bird.
 
+### Which question comes first?
+
+**Ask first about the decision that most changes the requested behavior**, especially when other choices depend on it. Try two plausible answers. If one would make three later questions disappear, start there. Explain what changes for the player rather than asking for an implementation detail.
+
+**Propose keeping unrelated behavior unchanged.** If a crystal now works for a whole party, does each player get a turn, or does the first pickup consume it for everyone? That changes whose history we must remember. Propose keeping the existing health gain unless the author asks to change it. A proposal is not consent. If a constraint makes preservation impossible, show the conflict instead of quietly changing the rule.
+
 ### Division of responsibility
 
 | Owner | Decides or proposes | Cannot establish |
