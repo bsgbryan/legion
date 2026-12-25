@@ -102,6 +102,14 @@ Say what transfers: an idea worth investigating, or behavior we can actually sel
 
 A Composition can span domains. A pickup may require exact authoritative arithmetic while a flash can disappear. No GPU backend, generated gameplay, automatic publication or model dependency follows from a design report. The approved native and Wasm paths remain separate from estimates.
 
+### Did we help the author?
+
+A perfect specification can compile perfectly and still describe the wrong world. Can somebody bring a half-formed idea closer to the world they imagined without becoming a compiler engineer or handing over their most interesting decisions?
+
+**Authoring effectiveness is a research goal, not an eighth required gate.** Compare clarification quality, creative autonomy, discovery, compatibility judgment, author effort and unsupported assumptions. Ask people whether the result preserved their intent. Break down results by task, language, experience, accessibility needs and agent where evidence permits. An average can hide a regression for one group. Aim to improve for everyone without claiming a finite sample proves it. Some goals may not be directly measurable.
+
+An observatory doesn’t get to rearrange the stars to make its predictions come true. Freeze the criteria before seeing responses. Keep model comparisons optional and separate from deterministic software checks, offline builds and gameplay.
+
 ### Independent artifact-only trial (future; not run)
 
 Bryan supplies the request. A separate coordinator freezes a single code-free packet from the reviewed public contract export, including vocabulary, scope, examples, exclusions, constraints, evidence limits and execution facts. Add only explicitly approved, current decision summaries, never raw project text. Record packet revision, exact bytes and tool version outside participants' contexts. Review for solutions, private data, code, prompts, links and accidental hints; do not include this guide, internal policies, test cases, scorer, repository files, tool transcripts or earlier discussions.
