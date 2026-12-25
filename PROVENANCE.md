@@ -127,3 +127,5 @@ Mira (ChatGPT) updated Cargo.toml, Cargo.lock and tests/audit.py for the six 0.1
 At 3d9818a Bryan Maynard approved prioritizing consequential prerequisite questions and proposing continuity for unrelated behavior. Mira (ChatGPT) extended AGENTS.md, AUTHORING.md and this record with original guidance and a hypothetical crystal example under the existing documentation terms. No private evaluation material, implementation change or new grant.
 
 At 04578d5 Bryan Maynard approved distinguishing conceptual leads from verified reuse and misleading names. Mira (ChatGPT) extended the existing guidance in AGENTS.md, AUTHORING.md and PROVENANCE.md with original prose and a hypothetical library example reflecting the catalog’s match boundary. Existing documentation terms only; no external material, new component or implementation change.
+
+At 636b728 Mira (ChatGPT) extended README.md, AGENTS.md and PROVENANCE.md with Bryan Maynard’s runtime vision. Original documentation under existing terms; no host approval or code change.

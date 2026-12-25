@@ -99,6 +99,8 @@ Show a dependency graph for selection, a sequence for a yielded tick, a state ma
 
 ## World simulation direction and checkpoint
 
+**HOS is a bare-metal runtime for Legion. Frea is a browser runtime for Legion.** That’s Bryan Maynard’s vision. The hosts may draw different rivers; they shouldn’t tell different histories. Today HOS pins the portable core and Frea has browser experiments, not a shared production host contract.
+
 Bryan approved worlds independent of participation, including sealed worlds. Games, objectives, input devices and viewers are optional. Model participation as a Composition: distinguish observation, permitted influence and control from an agent’s identity. Never equate camera access with knowledge or authority. Model perception, beliefs, bounded memory, goals and structured communication in compiled simulation code. No runtime model dependency. Preserve consequences when nobody hears a conversation.
 
 Follow [the island design](ARCHITECTURE.md#a-world-without-a-player). Share meaningful properties across simulation and procedural presentation. Adapt presentation to hardware without changing authoritative history, available actions or authorized information. Never silently shrink a world to fit. Keep model integration, GPU acceleration and new toolchains separate proposals requiring review.

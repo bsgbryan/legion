@@ -6,6 +6,8 @@ Maybe nobody. Tomorrow morning she might still be expecting a quiet day.
 
 **Legion’s goal is to describe, compose, specialize and run simulated worlds independently of how anyone experiences them.** A game is one way in. You might watch an island for a year, spend a day living there, or never open a window at all. The ferry operator has plans either way.
 
+**HOS is a bare-metal runtime for Legion. Frea is a browser runtime for Legion.** That’s Bryan Maynard’s vision. The hosts may draw different rivers; they shouldn’t tell different histories. Today HOS pins the portable core and Frea has browser experiments, not a shared production host contract.
+
 [Meet Captain Mira](MIRA.md) · [A world without a player](ARCHITECTURE.md#a-world-without-a-player) · [What we’d test first](https://github.com/bsgbryan/legion/wiki/Validation#the-island-experiment)
 
 **Today, 0.11.0** runs [Mira’s mornings and evenings](RIVER.md) alongside a headless [Ferry experiment](#070--the-message-in-the-save-file) and compiles selected village mechanics to native Rust and WebAssembly. The island is the destination, not a demo you can launch yet. Here’s a smaller example of how we want authoring to feel.
